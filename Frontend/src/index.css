@@ -26,6 +26,20 @@ body {
   -webkit-font-smoothing: antialiased;
 }
 
+/* Hide scrollbars across the entire UI while keeping scrolling functional */
+*,
+*::before,
+*::after {
+  scrollbar-width: none; /* Firefox */
+  -ms-overflow-style: none; /* IE / legacy Edge */
+}
+
+*::-webkit-scrollbar {
+  display: none; /* Chrome, Edge, Safari */
+  width: 0;
+  height: 0;
+}
+
 a {
   color: inherit;
   text-decoration: none;

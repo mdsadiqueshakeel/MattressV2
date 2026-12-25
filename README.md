@@ -6,7 +6,7 @@ E-commerce mattress platform with upcoming **3D customization**, built with a li
 
 - **Backend (`Backend/`):** Rust, `axum` 0.8, `tokio`, `sqlx` 0.8 (PostgreSQL + `rustls`), `tower-http`, `argon2` (Argon2id), `jsonwebtoken` (HS256 JWT), `reqwest` (Google OAuth 2.0 + PKCE, Photon/Nominatim geocoding), `lettre` (Gmail SMTP STARTTLS/SMTPS)
 - **Database:** PostgreSQL (Supabase-compatible, **Row Level Security enabled on all `public` tables**)
-- **Frontend (`Frontend/`):** React, Vite, React Router (`React.lazy()` code splitting), Leaflet + OpenStreetMap (free map pin picker, zero API key required)
+- **Frontend (`Frontend/`):** React, Vite, React Router (`React.lazy()` code splitting), zero-dependency **PWA** (`manifest.webmanifest` + safe `sw.js`), Leaflet + OpenStreetMap (free map pin picker, zero API key required)
 
 ## Project Structure
 
