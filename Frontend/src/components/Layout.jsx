@@ -1,13 +1,16 @@
-import { NavLink, Outlet } from 'react-router-dom';
-
-const navItems = [
-  { to: '/', label: 'Home', end: true },
-  { to: '/products', label: 'Product' },
-  { to: '/admin', label: 'Admin Dashboard' },
-  { to: '/delivery', label: 'Delivery Partner' },
-];
+import { NavLink, Outlet, useNavigate } from 'react-router-dom';
+import { useAuth } from '../context/AuthContext.jsx';
+import { ROLES, getRoleLabel } from '../lib/auth.js';
 
 export default function Layout() {
+  const navigate = useNavigate();
+  const { isAuthenticated, user, role, hasRole, logout } = useAuth();
+
+  function handleLogout() {
+    logout();
+    navigate('/login', { replace: true });
+  }
+
   return (
     <div className="app-shell">
       <header className="navbar">
@@ -18,26 +21,112 @@ export default function Layout() {
           </NavLink>
 
           <nav className="nav-links" aria-label="Primary navigation">
-            {navItems.map((item) => (
+            <NavLink
+              to="/"
+              end
+              className={({ isActive }) =>
+                isActive ? 'nav-link active' : 'nav-link'
+              }
+            >
+              Home
+            </NavLink>
+
+            <NavLink
+              to="/products"
+              className={({ isActive }) =>
+                isActive ? 'nav-link active' : 'nav-link'
+              }
+            >
+              Products
+            </NavLink>
+
+            <NavLink
+              to="/customizer"
+              className={({ isActive }) =>
+                isActive ? 'nav-link active' : 'nav-link'
+              }
+            >
+              Customizer
+            </NavLink>
+
+            <NavLink
+              to="/checkout"
+              className={({ isActive }) =>
+                isActive ? 'nav-link active' : 'nav-link'
+              }
+            >
+              Checkout
+            </NavLink>
+
+            {hasRole(ROLES.ADMIN) && (
               <NavLink
-                key={item.to}
-                to={item.to}
-                end={item.end}
+                to="/admin"
                 className={({ isActive }) =>
                   isActive ? 'nav-link active' : 'nav-link'
                 }
               >
-                {item.label}
+                Admin
               </NavLink>
-            ))}
-            <NavLink
-              to="/auth"
-              className={({ isActive }) =>
-                isActive ? 'nav-link cta active' : 'nav-link cta'
-              }
-            >
-              Sign Up / Login
-            </NavLink>
+            )}
+
+            {hasRole(ROLES.DELIVERY, ROLES.ADMIN) && (
+              <NavLink
+                to="/delivery"
+                className={({ isActive }) =>
+                  isActive ? 'nav-link active' : 'nav-link'
+                }
+              >
+                Delivery
+              </NavLink>
+            )}
+
+            {isAuthenticated && (
+              <>
+                <NavLink
+                  to="/addresses"
+                  className={({ isActive }) =>
+                    isActive ? 'nav-link active' : 'nav-link'
+                  }
+                >
+                  Addresses
+                </NavLink>
+                <NavLink
+                  to="/profile"
+                  className={({ isActive }) =>
+                    isActive ? 'nav-link active' : 'nav-link'
+                  }
+                >
+                  Profile
+                </NavLink>
+              </>
+            )}
+
+            {isAuthenticated ? (
+              <div className="nav-user">
+                <span className={`role-badge role-${role}`}>
+                  {getRoleLabel(role)}
+                </span>
+                <span className="nav-user-name">
+                  {user?.full_name || user?.email}
+                </span>
+                <button
+                  type="button"
+                  className="nav-link cta nav-logout"
+                  onClick={handleLogout}
+                >
+                  Logout
+                </button>
+              </div>
+            ) : (
+              <NavLink
+                to="/login"
+                className={({ isActive }) =>
+                  isActive ? 'nav-link cta active' : 'nav-link cta'
+                }
+              >
+                Login
+              </NavLink>
+            )}
           </nav>
         </div>
       </header>
@@ -47,7 +136,7 @@ export default function Layout() {
       </main>
 
       <footer className="footer">
-        DIY Mattress · React + Vite frontend scaffold
+        DIY Mattress · React + Vite with lazy-loaded routes &amp; JWT RBAC
       </footer>
     </div>
   );

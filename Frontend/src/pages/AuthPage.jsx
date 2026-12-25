@@ -1,13 +1,12 @@
 import { useState } from 'react';
-import { useNavigate } from 'react-router-dom';
-import {
-  buildApiUrl,
-  getHomeRouteForRole,
-  saveSession,
-} from '../lib/auth.js';
+import { Link, Navigate, useLocation, useNavigate } from 'react-router-dom';
+import { useAuth } from '../context/AuthContext.jsx';
+import { buildApiUrl, getHomeRouteForRole } from '../lib/auth.js';
 
 export default function AuthPage() {
   const navigate = useNavigate();
+  const location = useLocation();
+  const { isAuthenticated, isLoading, role, loginWithSession } = useAuth();
   const [mode, setMode] = useState('login');
   const [fullName, setFullName] = useState('');
   const [email, setEmail] = useState('');
@@ -15,6 +14,32 @@ export default function AuthPage() {
   const [password, setPassword] = useState('');
   const [submitting, setSubmitting] = useState(false);
   const [error, setError] = useState('');
+
+  if (!isLoading && isAuthenticated) {
+    return <Navigate to={getHomeRouteForRole(role)} replace />;
+  }
+
+  function redirectAfterLogin(nextRole) {
+    const requestedPath = location.state?.from?.pathname;
+    if (requestedPath && requestedPath !== '/auth') {
+      // Only send users to requested admin/delivery paths if their role permits it.
+      if (requestedPath.startsWith('/admin') && nextRole !== 'admin') {
+        navigate(getHomeRouteForRole(nextRole), { replace: true });
+        return;
+      }
+      if (
+        requestedPath.startsWith('/delivery') &&
+        nextRole !== 'delivery' &&
+        nextRole !== 'admin'
+      ) {
+        navigate(getHomeRouteForRole(nextRole), { replace: true });
+        return;
+      }
+      navigate(requestedPath, { replace: true });
+      return;
+    }
+    navigate(getHomeRouteForRole(nextRole), { replace: true });
+  }
 
   async function handleSubmit(event) {
     event.preventDefault();
@@ -41,8 +66,8 @@ export default function AuthPage() {
         return;
       }
 
-      saveSession(data.access_token, data.user);
-      navigate(getHomeRouteForRole(data.user.role), { replace: true });
+      loginWithSession(data.access_token, data.user);
+      redirectAfterLogin(data.user.role);
     } catch {
       setError('Unable to reach the server. Please check that the backend is running.');
     } finally {
@@ -60,7 +85,8 @@ export default function AuthPage() {
       <h1 className="big-headline">Sign Up / Login</h1>
       <p className="subtitle">
         Sign in with your email and password or continue with Google. Your role
-        (user, admin, or delivery) is resolved automatically by the backend.
+        (user, admin, or delivery) is resolved automatically from the backend
+        token.
       </p>
 
       <div className="auth-card">
@@ -153,6 +179,14 @@ export default function AuthPage() {
               placeholder={mode === 'signup' ? 'At least 8 characters' : 'Your password'}
             />
           </label>
+
+          {mode === 'login' && (
+            <div className="auth-helper-row">
+              <Link to="/auth/forgot-password" className="text-link">
+                Forgot password? (Users only)
+              </Link>
+            </div>
+          )}
 
           {error && <p className="form-error">{error}</p>}
 

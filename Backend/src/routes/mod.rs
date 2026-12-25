@@ -1,3 +1,4 @@
+mod addresses;
 mod admin;
 mod auth;
 mod customizer;
@@ -23,6 +24,7 @@ pub fn build_router(state: AppState) -> Router {
 
     let api_v1 = Router::new()
         .nest("/auth", auth::router(state.clone()))
+        .nest("/addresses", addresses::router(state.clone()))
         .nest("/mattresses", mattresses::router())
         .nest("/customizer", customizer::router())
         .nest("/admin", admin::router(state.clone()))

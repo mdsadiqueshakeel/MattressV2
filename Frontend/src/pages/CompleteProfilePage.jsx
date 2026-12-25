@@ -1,5 +1,6 @@
 import { useEffect, useState } from 'react';
 import { Link, useNavigate } from 'react-router-dom';
+import { useAuth } from '../context/AuthContext.jsx';
 import {
   buildApiUrl,
   clearOnboardingToken,
@@ -8,11 +9,11 @@ import {
   getOnboardingToken,
   parseHashParams,
   saveOnboardingToken,
-  saveSession,
 } from '../lib/auth.js';
 
 export default function CompleteProfilePage() {
   const navigate = useNavigate();
+  const { loginWithSession } = useAuth();
   const [token, setToken] = useState('');
   const [fullName, setFullName] = useState('');
   const [phone, setPhone] = useState('');
@@ -70,7 +71,7 @@ export default function CompleteProfilePage() {
       }
 
       clearOnboardingToken();
-      saveSession(data.access_token, data.user);
+      loginWithSession(data.access_token, data.user);
       navigate(getHomeRouteForRole(data.user.role), { replace: true });
     } catch {
       setError('Unable to reach the server. Please try again.');

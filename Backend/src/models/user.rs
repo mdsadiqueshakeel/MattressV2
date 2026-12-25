@@ -73,6 +73,7 @@ pub struct PublicUserRow {
     pub avatar_url: Option<String>,
     pub email_verified: bool,
     pub profile_completed: bool,
+    pub has_password: bool,
     pub is_active: bool,
     pub created_at: DateTime<Utc>,
     pub updated_at: DateTime<Utc>,
@@ -89,6 +90,7 @@ pub struct UserResponse {
     pub avatar_url: Option<String>,
     pub email_verified: bool,
     pub profile_completed: bool,
+    pub has_password: bool,
     pub is_active: bool,
     pub created_at: DateTime<Utc>,
     pub updated_at: DateTime<Utc>,
@@ -98,6 +100,7 @@ impl TryFrom<UserRow> for UserResponse {
     type Error = String;
 
     fn try_from(row: UserRow) -> Result<Self, Self::Error> {
+        let has_password = row.password_hash.is_some();
         Ok(Self {
             id: row.id,
             full_name: row.full_name,
@@ -108,6 +111,7 @@ impl TryFrom<UserRow> for UserResponse {
             avatar_url: row.avatar_url,
             email_verified: row.email_verified,
             profile_completed: row.profile_completed,
+            has_password,
             is_active: row.is_active,
             created_at: row.created_at,
             updated_at: row.updated_at,
@@ -129,6 +133,7 @@ impl TryFrom<PublicUserRow> for UserResponse {
             avatar_url: row.avatar_url,
             email_verified: row.email_verified,
             profile_completed: row.profile_completed,
+            has_password: row.has_password,
             is_active: row.is_active,
             created_at: row.created_at,
             updated_at: row.updated_at,
@@ -148,6 +153,7 @@ pub struct AuthUser {
     pub avatar_url: Option<String>,
     pub email_verified: bool,
     pub profile_completed: bool,
+    pub has_password: bool,
     pub is_active: bool,
     pub created_at: DateTime<Utc>,
     pub updated_at: DateTime<Utc>,
@@ -165,6 +171,7 @@ impl From<UserResponse> for AuthUser {
             avatar_url: user.avatar_url,
             email_verified: user.email_verified,
             profile_completed: user.profile_completed,
+            has_password: user.has_password,
             is_active: user.is_active,
             created_at: user.created_at,
             updated_at: user.updated_at,
@@ -184,6 +191,7 @@ impl From<AuthUser> for UserResponse {
             avatar_url: user.avatar_url,
             email_verified: user.email_verified,
             profile_completed: user.profile_completed,
+            has_password: user.has_password,
             is_active: user.is_active,
             created_at: user.created_at,
             updated_at: user.updated_at,
@@ -209,6 +217,40 @@ pub struct LoginRequest {
 pub struct CompleteProfileRequest {
     pub phone: String,
     pub full_name: Option<String>,
+}
+
+#[derive(Debug, Deserialize)]
+pub struct ForgotPasswordRequest {
+    pub email: String,
+}
+
+#[derive(Debug, Deserialize)]
+pub struct ResetPasswordRequest {
+    pub token: String,
+    pub new_password: String,
+}
+
+#[derive(Debug, Deserialize)]
+pub struct UpdateProfileRequest {
+    pub full_name: Option<String>,
+    pub phone: Option<String>,
+    pub avatar_url: Option<String>,
+}
+
+#[derive(Debug, Deserialize)]
+pub struct VerifyPasswordRequest {
+    pub current_password: String,
+}
+
+#[derive(Debug, Deserialize)]
+pub struct ChangePasswordRequest {
+    pub current_password: Option<String>,
+    pub new_password: String,
+}
+
+#[derive(Debug, Serialize)]
+pub struct MessageResponse {
+    pub message: String,
 }
 
 #[derive(Debug, Serialize)]

@@ -16,6 +16,7 @@ pub enum DbInitError {
 
 /// Initializes a pooled PostgreSQL connection using the URI from `DB_URI`.
 /// TLS defaults to `Prefer` (works cleanly with Supabase pooler and local Postgres).
+/// Retries transient startup failures caused by high-latency or unstable links.
 pub async fn init_pool(db_uri: &str, max_connections: u32) -> Result<PgPool, DbInitError> {
     let mut connect_options =
         PgConnectOptions::from_str(db_uri).map_err(DbInitError::InvalidUri)?;
@@ -25,23 +26,40 @@ pub async fn init_pool(db_uri: &str, max_connections: u32) -> Result<PgPool, DbI
         connect_options = connect_options.ssl_mode(PgSslMode::Prefer);
     }
 
-    let pool = PgPoolOptions::new()
-        .max_connections(max_connections)
-        .min_connections(1)
-        .acquire_timeout(Duration::from_secs(10))
-        .idle_timeout(Duration::from_secs(300))
-        .max_lifetime(Duration::from_secs(1800))
-        .connect_with(connect_options)
-        .await
-        .map_err(DbInitError::Connect)?;
+    let max_attempts = 3_u32;
+    let mut last_err = None;
 
-    // Verify the connection immediately on startup.
-    sqlx::query("SELECT 1")
-        .execute(&pool)
-        .await
-        .map_err(DbInitError::Connect)?;
+    for attempt in 1..=max_attempts {
+        let pool_result = PgPoolOptions::new()
+            .max_connections(max_connections)
+            .min_connections(0)
+            .acquire_timeout(Duration::from_secs(30))
+            .idle_timeout(Duration::from_secs(300))
+            .max_lifetime(Duration::from_secs(1800))
+            .connect_with(connect_options.clone())
+            .await;
 
-    Ok(pool)
+        match pool_result {
+            Ok(pool) => match sqlx::query("SELECT 1").execute(&pool).await {
+                Ok(_) => return Ok(pool),
+                Err(err) => {
+                    tracing::warn!(attempt, max_attempts, error = %err, "PostgreSQL health query failed; retrying");
+                    last_err = Some(err);
+                    pool.close().await;
+                }
+            },
+            Err(err) => {
+                tracing::warn!(attempt, max_attempts, error = %err, "PostgreSQL connection attempt failed; retrying");
+                last_err = Some(err);
+            }
+        }
+
+        if attempt < max_attempts {
+            tokio::time::sleep(Duration::from_secs(2)).await;
+        }
+    }
+
+    Err(DbInitError::Connect(last_err.expect("last_err is set after failed attempts")))
 }
 
 /// Runs embedded SQL migrations from `Backend/migrations/`.

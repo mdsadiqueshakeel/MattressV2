@@ -1,12 +1,14 @@
 import { useEffect, useState } from 'react';
 import { Link, useNavigate } from 'react-router-dom';
+import { useAuth } from '../context/AuthContext.jsx';
 import {
   buildApiUrl,
   clearUrlHash,
   getHomeRouteForRole,
   parseHashParams,
-  saveSession,
 } from '../lib/auth.js';
+
+const PENDING_OAUTH_TOKEN_KEY = 'diy_mattress_pending_oauth_token';
 
 const ERROR_MESSAGES = {
   oauth_denied: 'Google sign-in was canceled or denied.',
@@ -21,23 +23,31 @@ const ERROR_MESSAGES = {
 
 export default function OAuthCallbackPage() {
   const navigate = useNavigate();
+  const { loginWithSession } = useAuth();
   const [error, setError] = useState('');
 
   useEffect(() => {
     const params = parseHashParams();
-    const accessToken = params.get('access_token');
-    const oauthError = params.get('error');
+    const hashToken = params.get('access_token');
+    const hashError = params.get('error');
 
-    // Immediately strip sensitive tokens from the URL fragment.
-    clearUrlHash();
-
-    if (oauthError) {
-      setError(ERROR_MESSAGES[oauthError] || 'Google sign-in failed. Please try again.');
+    // Persist access token briefly across React StrictMode remounts, then strip URL hash immediately.
+    if (hashToken) {
+      sessionStorage.setItem(PENDING_OAUTH_TOKEN_KEY, hashToken);
+      clearUrlHash();
+    } else if (hashError) {
+      sessionStorage.removeItem(PENDING_OAUTH_TOKEN_KEY);
+      clearUrlHash();
+      setError(
+        ERROR_MESSAGES[hashError] || 'Google sign-in failed. Please try again.'
+      );
       return;
     }
 
+    const accessToken =
+      hashToken || sessionStorage.getItem(PENDING_OAUTH_TOKEN_KEY);
     if (!accessToken) {
-      setError('No access token received from sign-in.');
+      setError((prev) => prev || 'No access token received from sign-in.');
       return;
     }
 
@@ -49,16 +59,15 @@ export default function OAuthCallbackPage() {
           headers: { Authorization: `Bearer ${accessToken}` },
         });
         const data = await res.json().catch(() => ({}));
+        if (cancelled) return;
+
+        sessionStorage.removeItem(PENDING_OAUTH_TOKEN_KEY);
         if (!res.ok) {
-          if (!cancelled) {
-            setError(data.error || 'Failed to verify your session.');
-          }
+          setError(data.error || 'Failed to verify your session.');
           return;
         }
-        saveSession(accessToken, data);
-        if (!cancelled) {
-          navigate(getHomeRouteForRole(data.role), { replace: true });
-        }
+        loginWithSession(accessToken, data);
+        navigate(getHomeRouteForRole(data.role), { replace: true });
       } catch {
         if (!cancelled) {
           setError('Unable to reach the backend server.');
@@ -70,7 +79,7 @@ export default function OAuthCallbackPage() {
     return () => {
       cancelled = true;
     };
-  }, [navigate]);
+  }, [navigate, loginWithSession]);
 
   return (
     <section className="page-hero">

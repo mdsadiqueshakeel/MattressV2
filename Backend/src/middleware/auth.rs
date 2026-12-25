@@ -59,6 +59,7 @@ pub async fn require_auth(
         SELECT
             id, full_name, email, phone, role,
             auth_provider, avatar_url, email_verified, profile_completed,
+            (password_hash IS NOT NULL) AS has_password,
             is_active, created_at, updated_at
         FROM users
         WHERE id = $1 AND is_active = TRUE

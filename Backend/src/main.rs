@@ -29,6 +29,23 @@ async fn main() -> Result<(), Box<dyn std::error::Error>> {
     let config = AppConfig::from_env()?;
     let addr = config.bind_addr()?;
 
+    if let Some(ref smtp) = config.smtp {
+        tracing::info!(
+            host = %smtp.host,
+            port = smtp.port,
+            username = %smtp.username,
+            from_email = %smtp.from_email,
+            app_password_len = smtp.app_password.len(),
+            "SMTP email transport configured"
+        );
+        if smtp.host.contains("gmail.com") && smtp.app_password.len() != 16 {
+            tracing::warn!(
+                app_password_len = smtp.app_password.len(),
+                "Gmail App Passwords are always 16 characters; check SMTP_APP_PASSWORD in Backend/.env"
+            );
+        }
+    }
+
     tracing::info!(
         max_connections = config.db_max_connections,
         "connecting to PostgreSQL database..."

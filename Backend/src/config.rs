@@ -11,6 +11,17 @@ pub struct GoogleOAuthConfig {
 }
 
 #[derive(Debug, Clone)]
+pub struct SmtpConfig {
+    pub host: String,
+    pub port: u16,
+    pub username: String,
+    pub app_password: String,
+    pub from_email: String,
+    pub from_name: String,
+    pub reset_expires_minutes: u64,
+}
+
+#[derive(Debug, Clone)]
 pub struct AppConfig {
     pub host: String,
     pub port: u16,
@@ -22,6 +33,7 @@ pub struct AppConfig {
     pub jwt_expires_in_hours: u64,
     pub oauth_frontend_url: String,
     pub google_oauth: Option<GoogleOAuthConfig>,
+    pub smtp: Option<SmtpConfig>,
 }
 
 #[derive(Debug, Error)]
@@ -141,6 +153,75 @@ impl AppConfig {
             }
         };
 
+        let smtp = match optional_non_empty("SMTP_APP_PASSWORD") {
+            Some(raw_app_password) => {
+                // Google displays 16-char App Passwords in groups with spaces (e.g. "abcd efgh ...").
+                // Strip quotes and all whitespace so SMTP auth receives the exact continuous secret.
+                let app_password: String = raw_app_password
+                    .trim_matches(|c| c == '"' || c == '\'')
+                    .chars()
+                    .filter(|c| !c.is_whitespace())
+                    .collect();
+
+                if app_password.is_empty() {
+                    return Err(ConfigError::InvalidVar {
+                        var: "SMTP_APP_PASSWORD",
+                        value: "must not be empty".to_string(),
+                    });
+                }
+
+                let smtp_host = optional_non_empty("SMTP_HOST")
+                    .map(|v| v.trim_matches(|c| c == '"' || c == '\'').to_string())
+                    .unwrap_or_else(|| "smtp.gmail.com".to_string());
+
+                let smtp_port = match env::var("SMTP_PORT") {
+                    Ok(val) => val.trim().parse::<u16>().map_err(|_| ConfigError::InvalidVar {
+                        var: "SMTP_PORT",
+                        value: val,
+                    })?,
+                    Err(_) => 587,
+                };
+
+                let username = optional_non_empty("SMTP_USERNAME")
+                    .map(|v| v.trim_matches(|c| c == '"' || c == '\'').to_string())
+                    .unwrap_or_else(|| "diymattress1@gmail.com".to_string());
+                let from_email = optional_non_empty("SMTP_FROM_EMAIL")
+                    .map(|v| v.trim_matches(|c| c == '"' || c == '\'').to_string())
+                    .unwrap_or_else(|| username.clone());
+                let from_name = optional_non_empty("SMTP_FROM_NAME")
+                    .map(|v| v.trim_matches(|c| c == '"' || c == '\'').to_string())
+                    .unwrap_or_else(|| "DIY Mattress".to_string());
+
+                let reset_expires_minutes = match env::var("PASSWORD_RESET_EXPIRES_MINUTES") {
+                    Ok(val) => {
+                        let parsed = val.trim().parse::<u64>().map_err(|_| ConfigError::InvalidVar {
+                            var: "PASSWORD_RESET_EXPIRES_MINUTES",
+                            value: val.clone(),
+                        })?;
+                        if !(5..=120).contains(&parsed) {
+                            return Err(ConfigError::InvalidVar {
+                                var: "PASSWORD_RESET_EXPIRES_MINUTES",
+                                value: "must be between 5 and 120".to_string(),
+                            });
+                        }
+                        parsed
+                    }
+                    Err(_) => 5,
+                };
+
+                Some(SmtpConfig {
+                    host: smtp_host,
+                    port: smtp_port,
+                    username,
+                    app_password,
+                    from_email,
+                    from_name,
+                    reset_expires_minutes,
+                })
+            }
+            None => None,
+        };
+
         Ok(Self {
             host,
             port,
@@ -152,6 +233,7 @@ impl AppConfig {
             jwt_expires_in_hours,
             oauth_frontend_url,
             google_oauth,
+            smtp,
         })
     }
 

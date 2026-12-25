@@ -273,6 +273,7 @@ pub async fn google_callback(
         SELECT
             id, full_name, email, phone, role,
             auth_provider, avatar_url, email_verified, profile_completed,
+            (password_hash IS NOT NULL) AS has_password,
             is_active, created_at, updated_at
         FROM users
         WHERE auth_provider = 'google' AND oauth_subject = $1
@@ -291,6 +292,7 @@ pub async fn google_callback(
             SELECT
                 id, full_name, email, phone, role,
                 auth_provider, avatar_url, email_verified, profile_completed,
+                (password_hash IS NOT NULL) AS has_password,
                 is_active, created_at, updated_at
             FROM users
             WHERE email = $1
@@ -322,6 +324,7 @@ pub async fn google_callback(
                 RETURNING
                     id, full_name, email, phone, role,
                     auth_provider, avatar_url, email_verified, profile_completed,
+                    (password_hash IS NOT NULL) AS has_password,
                     is_active, created_at, updated_at
                 "#,
             )
@@ -343,6 +346,7 @@ pub async fn google_callback(
                 RETURNING
                     id, full_name, email, phone, role,
                     auth_provider, avatar_url, email_verified, profile_completed,
+                    (password_hash IS NOT NULL) AS has_password,
                     is_active, created_at, updated_at
                 "#,
             )
@@ -457,6 +461,7 @@ pub async fn complete_profile(
         RETURNING
             id, full_name, email, phone, role,
             auth_provider, avatar_url, email_verified, profile_completed,
+            (password_hash IS NOT NULL) AS has_password,
             is_active, created_at, updated_at
         "#,
     )
