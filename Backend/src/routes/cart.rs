@@ -10,6 +10,7 @@ use crate::{controllers::cart, middleware::auth::require_auth, state::AppState};
 pub fn router(state: AppState) -> Router<AppState> {
     Router::new()
         .route("/", get(cart::get_cart).delete(cart::clear_cart))
+        .route("/studio", post(cart::add_studio))
         .route("/items", post(cart::add_item))
         .route(
             "/items/{item_id}",

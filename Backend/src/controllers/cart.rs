@@ -16,6 +16,7 @@ use crate::{
         },
         user::AuthUser,
     },
+    services::studio,
     state::AppState,
 };
 
@@ -169,7 +170,8 @@ pub async fn fetch_cart(
 
         items.push(CartItemView {
             id: row.id,
-            product_id: row.product_id,
+            product_id: Some(row.product_id),
+            studio_snapshot: None,
             name: row.name,
             slug: row.slug,
             category: row.category,
@@ -192,6 +194,59 @@ pub async fn fetch_cart(
         });
     }
 
+    let custom = sqlx::query_as::<_, (Uuid,serde_json::Value,i32,DateTime<Utc>,DateTime<Utc>)>(
+        "SELECT ci.id,studio_snapshot,quantity,ci.created_at,ci.updated_at FROM cart_items ci JOIN carts c ON c.id=ci.cart_id WHERE c.user_id=$1 AND ci.product_id IS NULL ORDER BY ci.created_at")
+        .bind(user_id).fetch_all(pool).await?;
+    if !custom.is_empty() {
+        let catalog = studio::load(&mut *pool.acquire().await?).await?;
+        for (id, snapshot, quantity, created_at, updated_at) in custom {
+            let mut stock_issue = catalog.verify(&snapshot).err().map(|_| {
+                "Materials or price changed. Remove this item and review your design.".to_string()
+            });
+            let price = snapshot["price_minor"].as_i64().unwrap_or_default();
+            let unit = snapshot["currency"].as_str().unwrap_or("INR").to_string();
+            if items.is_empty() {
+                currency = unit.clone();
+            }
+            if currency!=unit {
+                stock_issue=Some("Items with different currencies must be ordered separately.".into());
+            }
+            let available = stock_issue.is_none();
+            let line = price * i64::from(quantity);
+            item_count += i64::from(quantity);
+            if available {
+                subtotal_minor += line;
+            }
+            has_issues |= !available;
+            items.push(CartItemView {
+                id,
+                product_id: None,
+                name: "Custom mattress".into(),
+                slug: String::new(),
+                category: "Studio".into(),
+                image_url: None,
+                selected_size: snapshot["selected_size"]
+                    .as_str()
+                    .unwrap_or_default()
+                    .into(),
+                studio_snapshot: Some(snapshot),
+                quantity,
+                unit_actual_price_minor: price,
+                unit_discounted_price_minor: None,
+                unit_selling_price_minor: price,
+                line_actual_minor: line,
+                line_discount_minor: 0,
+                line_selling_minor: line,
+                currency: unit,
+                stock_quantity: MAX_CART_ITEM_QUANTITY,
+                is_active: available,
+                is_available: available,
+                stock_issue,
+                created_at,
+                updated_at,
+            });
+        }
+    }
     let total_minor = (subtotal_minor - discount_minor).max(0);
     let unique_items = items.len();
 
@@ -206,6 +261,35 @@ pub async fn fetch_cart(
         has_issues,
         warnings,
     })
+}
+
+/// Require a fresh match against the entire quote (including specs and version).
+pub async fn add_studio(
+    State(state): State<AppState>,
+    Extension(user): Extension<AuthUser>,
+    Json(snapshot): Json<serde_json::Value>,
+) -> Result<Json<CartResponse>, AppError> {
+    let mut tx = state.db.begin().await?;
+    let cart = ensure_cart_tx(&mut tx, user.id).await?;
+    let catalog = studio::load(&mut tx).await?;
+    catalog.verify(&snapshot)?;
+    let count: i64 = sqlx::query_scalar(
+        "SELECT count(*) FROM cart_items WHERE cart_id=$1 AND product_id IS NULL",
+    )
+    .bind(cart)
+    .fetch_one(&mut *tx)
+    .await?;
+    if count >= MAX_MERGE_ITEMS as i64 {
+        return Err(AppError::Conflict("Too many designs in cart.".into()));
+    }
+    sqlx::query("INSERT INTO cart_items (id,cart_id,quantity,studio_snapshot) VALUES ($1,$2,1,$3)")
+        .bind(Uuid::new_v4())
+        .bind(cart)
+        .bind(snapshot)
+        .execute(&mut *tx)
+        .await?;
+    tx.commit().await?;
+    Ok(Json(fetch_cart(&state.db, user.id, vec![]).await?))
 }
 
 /// GET /api/v1/cart
@@ -320,15 +404,17 @@ pub async fn update_item(
 
     let row: Option<(Uuid, String, bool, bool, i32)> = sqlx::query_as(
         r#"
-        SELECT ci.id, p.name, p.is_active, p.is_deleted, p.stock_quantity
+        SELECT ci.id, coalesce(p.name,'Custom mattress'), coalesce(p.is_active,true),
+               coalesce(p.is_deleted,false), coalesce(p.stock_quantity,$3)
         FROM cart_items ci
         INNER JOIN carts c ON c.id = ci.cart_id
-        INNER JOIN products p ON p.id = ci.product_id
-        WHERE ci.id = $1 AND c.user_id = $2
+        LEFT JOIN products p ON p.id = ci.product_id
+        WHERE ci.id = $1 AND c.user_id = $2 FOR UPDATE OF ci
         "#,
     )
     .bind(item_id)
     .bind(auth_user.id)
+    .bind(MAX_CART_ITEM_QUANTITY)
     .fetch_optional(&mut *tx)
     .await?;
 
@@ -458,7 +544,8 @@ pub async fn merge_guest_cart(
         .await?;
 
         let Some((product_name, is_active, is_deleted, stock_quantity)) = product else {
-            warnings.push("One saved item is no longer in our catalog and was skipped.".to_string());
+            warnings
+                .push("One saved item is no longer in our catalog and was skipped.".to_string());
             continue;
         };
 

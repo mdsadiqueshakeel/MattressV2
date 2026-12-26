@@ -8,7 +8,9 @@ pub const MAX_MERGE_ITEMS: usize = 50;
 #[derive(Debug, Clone, Serialize)]
 pub struct CartItemView {
     pub id: Uuid,
-    pub product_id: Uuid,
+    pub product_id: Option<Uuid>,
+    #[serde(skip_serializing_if = "Option::is_none")]
+    pub studio_snapshot: Option<serde_json::Value>,
     pub name: String,
     pub slug: String,
     pub category: String,

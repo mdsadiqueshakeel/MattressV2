@@ -65,6 +65,10 @@ pub fn router(state: AppState) -> Router<AppState> {
     Router::new()
         // RBAC probe & dashboard
         .route("/me", get(check_access))
+        .route(
+            "/studio",
+            get(crate::services::studio::settings).post(crate::services::studio::save),
+        )
         .route("/dashboard", get(admin_dashboard::get_dashboard_stats))
         // Products CRUD + image metadata/delete
         .route(

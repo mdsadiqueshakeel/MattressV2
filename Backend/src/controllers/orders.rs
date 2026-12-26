@@ -14,9 +14,7 @@ use crate::{
     models::{
         address::Address,
         cart::{CancelOrderRequest, CustomerOrderSummary, PlaceOrderRequest},
-        order::{
-            Order, OrderItem, OrderStatusHistory, PaymentRecord, PublicDeliveryPartnerInfo,
-        },
+        order::{Order, OrderItem, OrderStatusHistory, PaymentRecord, PublicDeliveryPartnerInfo},
         user::AuthUser,
     },
     state::AppState,
@@ -199,14 +197,17 @@ pub async fn place_order(
         ) img ON TRUE
         WHERE ci.cart_id = $1
         ORDER BY p.id ASC
-        FOR UPDATE OF p
+        FOR UPDATE OF p, ci
         "#,
     )
     .bind(cart_id)
     .fetch_all(&mut *tx)
     .await?;
 
-    if items.is_empty() {
+    let designs = sqlx::query_as::<_, (serde_json::Value,i32)>(
+        "SELECT studio_snapshot,quantity FROM cart_items WHERE cart_id=$1 AND product_id IS NULL ORDER BY id FOR UPDATE")
+        .bind(cart_id).fetch_all(&mut *tx).await?;
+    if items.is_empty() && designs.is_empty() {
         tx.rollback().await.ok();
         return Err(AppError::BadRequest("Your cart is empty".to_string()));
     }
@@ -216,6 +217,7 @@ pub async fn place_order(
     let mut discount_minor: i64 = 0;
     let mut currency = "INR".to_string();
 
+    let mut required = std::collections::HashMap::new();
     for item in &items {
         if !item.is_active || item.is_deleted {
             tx.rollback().await.ok();
@@ -224,7 +226,9 @@ pub async fn place_order(
                 item.product_name
             )));
         }
-        if item.stock_quantity < item.quantity {
+        let units = required.entry(item.product_id).or_insert(0i64);
+        *units += i64::from(item.quantity);
+        if i64::from(item.stock_quantity) < *units {
             tx.rollback().await.ok();
             return Err(AppError::Conflict(format!(
                 "Insufficient stock for '{}'. Only {} left.",
@@ -239,6 +243,32 @@ pub async fn place_order(
         currency = item.currency.clone();
     }
 
+    let mut verified = Vec::new();
+    if !designs.is_empty() {
+        currency = designs[0].0["currency"]
+            .as_str()
+            .unwrap_or_default()
+            .to_owned();
+        if items.iter().any(|item| item.currency != currency)
+            || designs.iter().any(|d| d.0["currency"] != currency)
+        {
+            return Err(AppError::Conflict(
+                "Mixed currencies are not supported.".into(),
+            ));
+        }
+        // Keep the approved policy and referenced material data stable until commit.
+        sqlx::query("LOCK TABLE studio_policy, foam_materials, foam_thickness_options, foam_density_ranges, foam_density_prices, foam_thickness_prices, fabrics, fabric_colors IN SHARE MODE")
+            .execute(&mut *tx).await?;
+        let catalog = crate::services::studio::load(&mut tx).await?;
+        for (snapshot, qty) in designs {
+            let price = catalog.verify(&snapshot)?;
+            let line = price * i64::from(qty);
+            subtotal_minor = subtotal_minor
+                .checked_add(line)
+                .ok_or_else(|| AppError::BadRequest("Order total too large.".into()))?;
+            verified.push((snapshot, qty, price, line));
+        }
+    }
     let total_minor = (subtotal_minor - discount_minor).max(0);
     let order_id = Uuid::new_v4();
     let order_number = generate_order_number();
@@ -311,6 +341,12 @@ pub async fn place_order(
         .bind(item.product_id)
         .execute(&mut *tx)
         .await?;
+    }
+
+    for (snapshot, qty, price, line) in verified {
+        sqlx::query("INSERT INTO order_items (id,order_id,item_type,product_name_snapshot,quantity,unit_price_minor,final_amount_minor,configuration_snapshot)
+            VALUES ($1,$2,'custom_mattress','Custom mattress',$3,$4,$5,$6)")
+            .bind(Uuid::new_v4()).bind(order_id).bind(qty).bind(price).bind(line).bind(snapshot).execute(&mut *tx).await?;
     }
 
     // 6. Record initial status timeline event.
@@ -471,12 +507,11 @@ pub async fn cancel_my_order(
 
     let mut tx = state.db.begin().await?;
 
-    let row: Option<(Uuid, String)> = sqlx::query_as(
-        "SELECT user_id, delivery_status FROM orders WHERE id = $1 FOR UPDATE",
-    )
-    .bind(id)
-    .fetch_optional(&mut *tx)
-    .await?;
+    let row: Option<(Uuid, String)> =
+        sqlx::query_as("SELECT user_id, delivery_status FROM orders WHERE id = $1 FOR UPDATE")
+            .bind(id)
+            .fetch_optional(&mut *tx)
+            .await?;
 
     let Some((owner_id, current_status)) = row else {
         tx.rollback().await.ok();
@@ -575,12 +610,15 @@ async fn fetch_customer_order_detail(
         return Err(AppError::NotFound("Order not found".to_string()));
     }
 
-    let assigned_delivery_partner = hydrated.current_assignment.map(|a| PublicDeliveryPartnerInfo {
-        id: a.delivery_partner_id,
-        full_name: a.partner_name,
-        phone: a.partner_phone,
-        avatar_url: a.partner_avatar_url,
-    });
+    let assigned_delivery_partner =
+        hydrated
+            .current_assignment
+            .map(|a| PublicDeliveryPartnerInfo {
+                id: a.delivery_partner_id,
+                full_name: a.partner_name,
+                phone: a.partner_phone,
+                avatar_url: a.partner_avatar_url,
+            });
 
     Ok(CustomerOrderDetail {
         order: hydrated.order,

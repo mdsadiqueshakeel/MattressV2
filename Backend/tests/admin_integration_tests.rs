@@ -681,3 +681,6 @@ async fn full_admin_and_delivery_workflow_against_postgres() {
         .await;
     let _ = std::fs::remove_dir_all(&h.upload_dir);
 }
+
+#[path = "studio/journey.rs"]
+mod studio_journey;
