@@ -1,6 +1,7 @@
 import { useEffect, useState } from 'react';
 import { Link } from 'react-router-dom';
 import { Package } from 'lucide-react';
+import PageSkeleton from '../components/PageSkeleton.jsx';
 import { useAuth } from '../context/AuthContext.jsx';
 import { formatINR } from '../lib/format.js';
 import { apiListMyOrders } from '../services/cartService.js';
@@ -58,9 +59,9 @@ export default function OrderHistoryPage() {
     <section className="sf-page">
       <div className="sf-header">
         <div className="sf-header-copy">
-          <span className="eyebrow">Account · Orders</span>
-          <h1 className="sf-headline" style={{ fontSize: 'clamp(2.2rem, 5vw, 3.6rem)' }}>
-            My Orders
+          <span className="ed-eyebrow">Account · Orders</span>
+          <h1 className="sf-headline">
+            My <em>orders</em>
           </h1>
         </div>
         <span className="sf-count">
@@ -71,9 +72,7 @@ export default function OrderHistoryPage() {
       {error && <p className="form-error">{error}</p>}
 
       {loading ? (
-        <div className="sf-empty">
-          <p>Loading order history...</p>
-        </div>
+        <PageSkeleton variant="orders" />
       ) : orders.length === 0 ? (
         <div className="sf-empty">
           <Package size={36} color="#5c5850" />

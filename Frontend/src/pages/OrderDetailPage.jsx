@@ -2,6 +2,7 @@ import BuildSheet from '../studio/BuildSheet';
 import { useEffect, useState } from 'react';
 import { Link, useParams, useSearchParams } from 'react-router-dom';
 import { CheckCircle2 } from 'lucide-react';
+import PageSkeleton from '../components/PageSkeleton.jsx';
 import { useAuth } from '../context/AuthContext.jsx';
 import { formatINR, resolveMediaUrl } from '../lib/format.js';
 import { apiCancelMyOrder, apiGetMyOrder } from '../services/cartService.js';
@@ -74,13 +75,7 @@ export default function OrderDetailPage() {
   }
 
   if (loading) {
-    return (
-      <section className="sf-page">
-        <div className="sf-empty">
-          <p>Loading order details...</p>
-        </div>
-      </section>
-    );
+    return <PageSkeleton variant="orderDetail" />;
   }
 
   if (error && !order) {
@@ -183,19 +178,10 @@ export default function OrderDetailPage() {
                         alt={item.product_name_snapshot}
                       />
                     ) : (
-                      <div
-                        className="sf-fallback sf-fallback-compact"
-                        style={{ padding: 6, gap: 4 }}
-                      >
-                        <div className="sf-mattress-art" style={{ width: '82%' }}>
-                          <div className="sf-layer sf-layer-top" style={{ height: 8 }} />
-                          <div
-                            className="sf-layer sf-layer-mid"
-                            style={{ height: 7, background: '#b85d35' }}
-                          />
-                          <div className="sf-layer sf-layer-base" style={{ height: 8 }} />
-                        </div>
-                      </div>
+                      <img
+                        src="/images/materials-edge.jpg"
+                        alt={item.product_name_snapshot}
+                      />
                     )}
                   </div>
                   <div className="cart-item-body">

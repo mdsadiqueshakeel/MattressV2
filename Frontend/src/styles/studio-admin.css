@@ -1,25 +1,34 @@
 .ns-admin {
-  max-width: 1040px;
+  max-width: 1080px;
   margin: auto;
   font-size: 14px;
+  color: var(--ink);
 }
+
 .ns-admin fieldset {
   padding: 0;
   border: 0;
   min-width: 0;
 }
+
 .ns-admin section,
 .ns-admin footer {
   margin: 16px 0;
-  background: white;
-  padding: 20px;
-  border: 1px solid #ddd9d0;
-  border-radius: 14px;
+  background: var(--surface);
+  padding: 22px 24px;
+  border: 1px solid var(--border);
+  border-radius: 16px;
 }
+
 .ns-admin h2 {
-  font-size: 20px;
-  margin: 0 0 15px;
+  font-family: var(--font-serif);
+  font-size: 1.65rem;
+  font-weight: 400;
+  letter-spacing: -0.015em;
+  margin: 0 0 14px;
+  color: var(--ink);
 }
+
 .ns-admin section div,
 .ns-admin footer {
   display: flex;
@@ -29,37 +38,68 @@
   justify-content: space-between;
   margin: 12px 0;
 }
+
 .ns-admin section label {
   flex: 1;
   min-width: min(140px, 100%);
   display: grid;
   gap: 6px;
+  font-size: 0.76rem;
+  font-weight: 600;
+  letter-spacing: 0.06em;
+  text-transform: uppercase;
+  color: var(--muted);
 }
+
 .ns-admin :is(input:not([type='checkbox']), select, button) {
-  border: 1px solid #ccc5ba;
-  border-radius: 8px;
-  padding: 10px;
-  background: white;
-  color: #251c15;
+  border: 1px solid var(--border);
+  border-radius: 10px;
+  padding: 10px 12px;
+  background: var(--bg);
+  color: var(--ink);
   max-width: 100%;
   min-width: 0;
+  font: inherit;
+  font-size: 0.9rem;
+  text-transform: none;
+  letter-spacing: normal;
 }
+
+.ns-admin :is(input:not([type='checkbox']), select):focus {
+  outline: none;
+  border-color: var(--ink);
+  background: var(--surface);
+}
+
 .ns-admin button,
 .ns-admin summary {
   cursor: pointer;
-  font-weight: 600;
+  font-weight: 500;
 }
+
 .ns-admin summary {
   padding: 12px 0;
-  border-top: 1px solid #e0dcd4;
+  border-top: 1px solid var(--border);
+  font-size: 0.88rem;
 }
+
 .ns-admin footer {
   position: sticky;
   bottom: 0;
   align-items: center;
-  box-shadow: 0 -8px 25px #0001;
+  background: rgba(255, 255, 255, 0.95);
+  backdrop-filter: blur(10px);
+  box-shadow: 0 -8px 25px rgba(31, 27, 23, 0.06);
 }
+
 .ns-admin footer button {
-  background: #34261e;
-  color: white;
+  background: var(--ink);
+  border-color: var(--ink);
+  color: var(--bg);
+  border-radius: 999px;
+  padding: 10px 22px;
+}
+
+.ns-admin footer button:hover {
+  background: #332c26;
 }

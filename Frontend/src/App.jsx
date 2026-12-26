@@ -3,11 +3,13 @@ import { Navigate, Route, Routes } from 'react-router-dom';
 import Layout from './components/Layout.jsx';
 import AdminLayout from './components/AdminLayout.jsx';
 import ProtectedRoute from './components/ProtectedRoute.jsx';
+import PageSkeleton from './components/PageSkeleton.jsx';
 import { ROLES } from './lib/auth.js';
 
 // Eager load core entry pages; lazy-load heavier / role-restricted routes.
 import HomePage from './pages/HomePage.jsx';
 import AuthPage from './pages/AuthPage.jsx';
+import NotFoundPage from './pages/NotFoundPage.jsx';
 
 const ProductPage = lazy(() => import('./pages/ProductPage.jsx'));
 const ProductDetailPage = lazy(() => import('./pages/ProductDetailPage.jsx'));
@@ -32,12 +34,7 @@ const AdminDeliveryPartnersPage = lazy(() => import('./pages/AdminDeliveryPartne
 const DeliveryPartnerPage = lazy(() => import('./pages/DeliveryPartnerPage.jsx'));
 
 function RouteLoader() {
-  return (
-    <section className="page-hero">
-      <span className="eyebrow">Loading</span>
-      <p className="subtitle">Loading page...</p>
-    </section>
-  );
+  return <PageSkeleton variant="route" />;
 }
 
 export default function App() {
@@ -154,7 +151,7 @@ export default function App() {
             }
           />
 
-          <Route path="*" element={<HomePage />} />
+          <Route path="*" element={<NotFoundPage />} />
         </Route>
       </Routes>
     </Suspense>

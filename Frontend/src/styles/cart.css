@@ -1,9 +1,9 @@
-/* Cart, Checkout, Order History & Order Detail UX */
+/* Cart, Checkout, Order History & Order Detail — Calm Editorial UX */
 
 .cart-layout {
   display: grid;
   grid-template-columns: minmax(0, 1.65fr) minmax(300px, 1fr);
-  gap: 28px;
+  gap: 30px;
   align-items: start;
 }
 
@@ -21,12 +21,12 @@
 
 .cart-item-card {
   display: grid;
-  grid-template-columns: 120px minmax(0, 1fr) auto;
-  gap: 18px;
-  padding: 18px;
+  grid-template-columns: 124px minmax(0, 1fr) auto;
+  gap: 20px;
+  padding: 20px;
   background: var(--surface);
   border: 1px solid var(--border);
-  border-radius: var(--radius);
+  border-radius: 18px;
   align-items: center;
 }
 
@@ -40,17 +40,17 @@
     flex-direction: row !important;
     justify-content: space-between;
     align-items: center !important;
-    padding-top: 10px;
+    padding-top: 12px;
     border-top: 1px solid #eee8de;
   }
 }
 
 .cart-item-media {
-  width: 120px;
+  width: 124px;
   aspect-ratio: 4 / 3;
-  border-radius: 10px;
+  border-radius: 12px;
   overflow: hidden;
-  background: #efeae0;
+  background: var(--bg-warm);
   border: 1px solid #e6e0d5;
   flex-shrink: 0;
 }
@@ -77,9 +77,10 @@
 
 .cart-item-title {
   margin: 0;
-  font-size: 1.05rem;
-  font-weight: 800;
-  line-height: 1.25;
+  font-family: var(--font-serif);
+  font-size: 1.45rem;
+  font-weight: 500;
+  line-height: 1.15;
   color: var(--ink);
 }
 
@@ -101,14 +102,14 @@
   border-radius: 999px;
   background: var(--bg);
   border: 1px solid var(--border);
-  font-weight: 600;
+  font-weight: 500;
   color: var(--ink);
 }
 
 .cart-item-issue {
   margin: 2px 0 0;
   font-size: 0.82rem;
-  font-weight: 700;
+  font-weight: 600;
   color: #a63a1e;
 }
 
@@ -116,7 +117,7 @@
   display: flex;
   align-items: center;
   gap: 14px;
-  margin-top: 6px;
+  margin-top: 8px;
   flex-wrap: wrap;
 }
 
@@ -136,7 +137,7 @@
   background: transparent;
   color: var(--ink);
   font-size: 1.05rem;
-  font-weight: 700;
+  font-weight: 500;
   cursor: pointer;
   display: inline-flex;
   align-items: center;
@@ -156,8 +157,8 @@
 .qty-value {
   min-width: 30px;
   text-align: center;
-  font-size: 0.9rem;
-  font-weight: 800;
+  font-size: 0.88rem;
+  font-weight: 600;
 }
 
 .cart-remove-btn {
@@ -165,8 +166,8 @@
   background: transparent;
   color: var(--muted);
   font: inherit;
-  font-size: 0.84rem;
-  font-weight: 600;
+  font-size: 0.82rem;
+  font-weight: 500;
   cursor: pointer;
   padding: 4px 6px;
   display: inline-flex;
@@ -187,20 +188,20 @@
 }
 
 .cart-line-price {
-  font-size: 1.12rem;
-  font-weight: 900;
+  font-size: 1.08rem;
+  font-weight: 600;
   color: var(--ink);
 }
 
 .cart-line-mrp {
-  font-size: 0.82rem;
-  color: #8c867c;
+  font-size: 0.8rem;
+  color: #938a7e;
   text-decoration: line-through;
 }
 
 .cart-line-save {
-  font-size: 0.78rem;
-  font-weight: 700;
+  font-size: 0.76rem;
+  font-weight: 600;
   color: #1e5b3a;
 }
 
@@ -208,10 +209,10 @@
 .cart-summary {
   position: sticky;
   top: 88px;
-  padding: 22px;
+  padding: 26px;
   background: var(--surface);
   border: 1px solid var(--border);
-  border-radius: var(--radius);
+  border-radius: 18px;
   display: flex;
   flex-direction: column;
   gap: 14px;
@@ -225,12 +226,12 @@
 
 .cart-summary-title {
   margin: 0;
-  font-size: 0.82rem;
-  font-weight: 800;
+  font-size: 0.72rem;
+  font-weight: 700;
   text-transform: uppercase;
-  letter-spacing: 0.08em;
+  letter-spacing: 0.14em;
   color: var(--muted);
-  padding-bottom: 10px;
+  padding-bottom: 12px;
   border-bottom: 1px solid #eee8de;
 }
 
@@ -238,71 +239,71 @@
   display: flex;
   justify-content: space-between;
   align-items: center;
-  font-size: 0.94rem;
+  font-size: 0.92rem;
   color: var(--ink);
   gap: 12px;
 }
 
 .cart-summary-discount {
   color: #1e5b3a;
-  font-weight: 700;
+  font-weight: 600;
 }
 
 .cart-summary-free {
   color: #1e5b3a;
-  font-weight: 800;
+  font-weight: 600;
   text-transform: uppercase;
-  font-size: 0.8rem;
-  letter-spacing: 0.04em;
+  font-size: 0.76rem;
+  letter-spacing: 0.08em;
 }
 
 .cart-summary-total {
-  padding-top: 12px;
+  padding-top: 14px;
   border-top: 1px dashed var(--border);
   display: flex;
   justify-content: space-between;
   align-items: baseline;
-  font-size: 1.18rem;
-  font-weight: 900;
+  font-size: 1.15rem;
+  font-weight: 600;
 }
 
 .cart-savings-banner {
-  padding: 10px 12px;
+  padding: 10px 14px;
   border-radius: 10px;
-  background: #edf8f1;
-  border: 1px solid #b7dec6;
+  background: #edf5ef;
+  border: 1px solid #c6dccb;
   color: #1e5b3a;
-  font-size: 0.84rem;
-  font-weight: 700;
+  font-size: 0.82rem;
+  font-weight: 600;
   text-align: center;
 }
 
 .cart-guest-note {
-  padding: 12px 14px;
+  padding: 13px 16px;
   border-radius: 12px;
-  background: #fff6e8;
-  border: 1px solid #ebd4ae;
-  color: #6d470e;
+  background: #faf3e6;
+  border: 1px solid #e6d6b8;
+  color: #654516;
   font-size: 0.86rem;
-  line-height: 1.45;
+  line-height: 1.48;
 }
 
 .cart-warning-box {
-  padding: 12px 14px;
+  padding: 13px 16px;
   border-radius: 12px;
-  background: #fdf0ec;
-  border: 1px solid #f0c2b5;
+  background: #fbf0ec;
+  border: 1px solid #ecc6b9;
   color: #8c2614;
   font-size: 0.86rem;
-  line-height: 1.45;
+  line-height: 1.48;
 }
 
 /* Checkout step cards */
 .co-section {
-  padding: 22px;
+  padding: 26px;
   background: var(--surface);
   border: 1px solid var(--border);
-  border-radius: var(--radius);
+  border-radius: 18px;
   display: flex;
   flex-direction: column;
   gap: 16px;
@@ -321,8 +322,10 @@
   display: flex;
   align-items: center;
   gap: 10px;
-  font-size: 1.08rem;
-  font-weight: 800;
+  font-family: var(--font-serif);
+  font-size: 1.65rem;
+  font-weight: 500;
+  color: var(--ink);
 }
 
 .co-step-num {
@@ -330,9 +333,10 @@
   height: 26px;
   border-radius: 999px;
   background: var(--ink);
-  color: var(--surface);
-  font-size: 0.8rem;
-  font-weight: 800;
+  color: var(--bg);
+  font-family: var(--font-sans);
+  font-size: 0.78rem;
+  font-weight: 600;
   display: inline-flex;
   align-items: center;
   justify-content: center;
@@ -346,8 +350,8 @@
 .co-option {
   display: flex;
   gap: 12px;
-  padding: 14px 16px;
-  border-radius: 12px;
+  padding: 16px 18px;
+  border-radius: 14px;
   border: 1px solid var(--border);
   background: var(--bg);
   cursor: pointer;
@@ -360,14 +364,14 @@
 }
 
 .co-option.selected {
-  border-color: var(--accent);
-  background: #fff9f5;
-  box-shadow: 0 0 0 1px var(--accent);
+  border-color: var(--ink);
+  background: #ffffff;
+  box-shadow: 0 0 0 1px var(--ink);
 }
 
 .co-option input[type='radio'] {
   margin-top: 3px;
-  accent-color: var(--accent);
+  accent-color: var(--ink);
 }
 
 .co-option-body {
@@ -378,7 +382,7 @@
 }
 
 .co-option-title {
-  font-weight: 800;
+  font-weight: 600;
   color: var(--ink);
   display: flex;
   align-items: center;
@@ -389,7 +393,7 @@
 .co-option-sub {
   color: var(--muted);
   font-size: 0.84rem;
-  line-height: 1.45;
+  line-height: 1.48;
 }
 
 .co-mini-items {
@@ -408,7 +412,7 @@
 
 .co-mini-name {
   color: var(--ink);
-  font-weight: 600;
+  font-weight: 500;
 }
 
 .co-mini-meta {
@@ -419,10 +423,10 @@
 
 /* Order History & Detail */
 .order-success-banner {
-  padding: 20px 22px;
-  border-radius: var(--radius);
-  background: #edf8f1;
-  border: 1px solid #b7dec6;
+  padding: 20px 24px;
+  border-radius: 16px;
+  background: #edf5ef;
+  border: 1px solid #c6dccb;
   color: #16492e;
   display: flex;
   align-items: center;
@@ -432,7 +436,7 @@
 }
 
 .order-success-banner strong {
-  font-size: 1.1rem;
+  font-size: 1.05rem;
   display: block;
 }
 
@@ -446,16 +450,17 @@
   display: flex;
   flex-direction: column;
   gap: 14px;
-  padding: 20px;
+  padding: 22px 24px;
   background: var(--surface);
   border: 1px solid var(--border);
-  border-radius: var(--radius);
-  transition: border-color 150ms ease, transform 150ms ease;
+  border-radius: 18px;
+  transition: border-color 160ms ease, transform 160ms ease, box-shadow 160ms ease;
 }
 
 .order-card:hover {
-  border-color: var(--ink);
+  border-color: #b7ab9b;
   transform: translateY(-2px);
+  box-shadow: 0 12px 26px rgba(31, 27, 23, 0.06);
 }
 
 .order-card-top {
@@ -468,8 +473,9 @@
 
 .order-number {
   font-family: ui-monospace, SFMono-Regular, Menlo, monospace;
-  font-weight: 800;
-  font-size: 0.95rem;
+  font-weight: 600;
+  font-size: 0.9rem;
+  letter-spacing: 0.02em;
   color: var(--ink);
 }
 
@@ -482,8 +488,9 @@
 }
 
 .order-preview-name {
-  font-size: 1.05rem;
-  font-weight: 800;
+  font-family: var(--font-serif);
+  font-size: 1.4rem;
+  font-weight: 500;
   color: var(--ink);
 }
 
@@ -492,66 +499,66 @@
   align-items: center;
   padding: 4px 12px;
   border-radius: 999px;
-  font-size: 0.74rem;
-  font-weight: 800;
-  letter-spacing: 0.05em;
+  font-size: 0.68rem;
+  font-weight: 700;
+  letter-spacing: 0.09em;
   text-transform: uppercase;
 }
 
 .status-ordered,
 .status-confirmed,
 .status-processing {
-  background: #fff4e0;
-  color: #8a5308;
-  border: 1px solid #ecd19e;
+  background: #faf3e6;
+  color: #7d5010;
+  border: 1px solid #e6d6b8;
 }
 
 .status-ready_for_dispatch,
 .status-out_for_delivery {
-  background: #e8f2fc;
-  color: #164e87;
-  border: 1px solid #b5d4f4;
+  background: #edf3fa;
+  color: #1d4e7d;
+  border: 1px solid #c3d7ec;
 }
 
 .status-delivered {
-  background: #edf8f1;
+  background: #edf5ef;
   color: #1e5b3a;
-  border: 1px solid #b7dec6;
+  border: 1px solid #c6dccb;
 }
 
 .status-cancelled,
 .status-failed_delivery {
-  background: #fdf0ec;
+  background: #fbf0ec;
   color: #8c2614;
-  border: 1px solid #f0c2b5;
+  border: 1px solid #ecc6b9;
 }
 
 .order-timeline {
   display: flex;
   flex-direction: column;
-  gap: 14px;
+  gap: 16px;
   padding-left: 8px;
 }
 
 .order-timeline-item {
   position: relative;
   padding-left: 22px;
-  border-left: 2px solid var(--border);
+  border-left: 1.5px solid var(--border);
 }
 
 .order-timeline-item::before {
   content: '';
   position: absolute;
-  left: -6px;
+  left: -5.5px;
   top: 4px;
-  width: 10px;
-  height: 10px;
+  width: 9px;
+  height: 9px;
   border-radius: 999px;
-  background: var(--accent);
+  background: var(--ink);
 }
 
 .order-timeline-title {
-  font-weight: 800;
+  font-weight: 600;
   font-size: 0.92rem;
   text-transform: capitalize;
   color: var(--ink);
@@ -562,77 +569,25 @@
   color: var(--muted);
 }
 
-/* Product card quick add button */
-.sf-card-actions {
-  display: flex;
-  align-items: center;
-  gap: 8px;
-}
-
-.sf-quick-add {
-  padding: 6px 12px;
-  border-radius: 999px;
-  border: 1px solid var(--ink);
-  background: var(--ink);
-  color: var(--surface);
-  font: inherit;
-  font-size: 0.78rem;
-  font-weight: 700;
-  cursor: pointer;
-  white-space: nowrap;
-  transition: background 140ms ease, border-color 140ms ease;
-}
-
-.sf-quick-add:hover:not(:disabled) {
-  background: var(--accent);
-  border-color: var(--accent);
-}
-
-.sf-quick-add:disabled {
-  opacity: 0.45;
-  cursor: not-allowed;
-}
-
-/* Navbar cart badge */
-.nav-cart-link {
-  display: inline-flex;
-  align-items: center;
-  gap: 6px;
-}
-
-.nav-cart-badge {
-  min-width: 20px;
-  height: 20px;
-  padding: 0 6px;
-  border-radius: 999px;
-  background: var(--accent);
-  color: #ffffff;
-  font-size: 0.72rem;
-  font-weight: 800;
-  display: inline-flex;
-  align-items: center;
-  justify-content: center;
-  line-height: 1;
-}
-
 /* Global toast notification */
 .cart-toast {
   position: fixed;
-  right: 20px;
-  bottom: 20px;
+  right: 22px;
+  bottom: 22px;
   z-index: 1200;
   max-width: min(400px, calc(100vw - 32px));
-  padding: 13px 16px;
-  border-radius: 14px;
-  background: #161513;
-  color: #ffffff;
-  box-shadow: 0 14px 36px rgba(0, 0, 0, 0.25);
+  padding: 13px 18px;
+  border-radius: 999px;
+  background: rgba(31, 27, 23, 0.94);
+  backdrop-filter: blur(10px);
+  color: #f6f3ee;
+  box-shadow: 0 14px 36px rgba(31, 27, 23, 0.24);
   display: flex;
   align-items: center;
   justify-content: space-between;
   gap: 14px;
-  font-size: 0.88rem;
-  font-weight: 600;
+  font-size: 0.85rem;
+  font-weight: 500;
 }
 
 .cart-toast-error {
@@ -640,7 +595,7 @@
 }
 
 .cart-toast-info {
-  background: #1e4b7a;
+  background: #2c4a66;
 }
 
 .cart-toast-actions {
@@ -651,8 +606,8 @@
 }
 
 .cart-toast-link {
-  color: #ffd3a8;
-  font-weight: 800;
+  color: #f3d7bd;
+  font-weight: 600;
   white-space: nowrap;
   text-decoration: underline;
 }
@@ -660,7 +615,7 @@
 .cart-toast-close {
   border: none;
   background: transparent;
-  color: rgba(255, 255, 255, 0.78);
+  color: rgba(246, 243, 238, 0.78);
   font-size: 1.2rem;
   line-height: 1;
   cursor: pointer;

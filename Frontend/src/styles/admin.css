@@ -1243,3 +1243,74 @@
     grid-template-columns: 52px minmax(0, 1fr);
   }
 }
+
+/* =========================================================
+   Editorial Luxury Polish — aligns Admin with storefront
+   ========================================================= */
+.adm-brand {
+  font-family: var(--font-sans);
+  font-weight: 500;
+  letter-spacing: 0.14em;
+  text-transform: uppercase;
+  font-size: 0.84rem;
+}
+
+.adm-brand-sub {
+  color: var(--muted);
+  letter-spacing: 0.12em;
+  font-weight: 600;
+}
+
+.adm-page-title {
+  font-family: var(--font-serif) !important;
+  font-weight: 400 !important;
+  font-size: clamp(2rem, 3.6vw, 2.8rem) !important;
+  letter-spacing: -0.02em !important;
+  line-height: 1.05 !important;
+  color: var(--ink) !important;
+}
+
+.adm-kpi-value {
+  font-family: var(--font-serif) !important;
+  font-weight: 500 !important;
+  font-size: clamp(1.8rem, 2.8vw, 2.3rem) !important;
+  letter-spacing: -0.02em !important;
+}
+
+.adm-modal-title {
+  font-family: var(--font-serif) !important;
+  font-weight: 400 !important;
+  font-size: 1.75rem !important;
+  letter-spacing: -0.015em !important;
+}
+
+.adm-btn {
+  border-radius: 999px !important;
+}
+
+.adm-btn-primary {
+  background: var(--ink) !important;
+  border-color: var(--ink) !important;
+  color: var(--bg) !important;
+}
+
+.adm-btn-primary:hover:not(:disabled) {
+  background: #332c26 !important;
+  border-color: #332c26 !important;
+}
+
+.adm-nav-link {
+  border-radius: 999px !important;
+  font-weight: 500 !important;
+}
+
+.adm-nav-link.active {
+  background: var(--ink) !important;
+  color: var(--bg) !important;
+}
+
+.adm-panel,
+.adm-kpi-card {
+  border-radius: 18px !important;
+  border-color: var(--border) !important;
+}

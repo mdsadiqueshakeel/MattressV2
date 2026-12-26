@@ -1,6 +1,7 @@
 import { useEffect, useState } from 'react';
 import { Link, Navigate, useNavigate } from 'react-router-dom';
 import { MapPin, ShieldCheck, Wallet } from 'lucide-react';
+import PageSkeleton from '../components/PageSkeleton.jsx';
 import { useAuth } from '../context/AuthContext.jsx';
 import { useCart } from '../context/CartContext.jsx';
 import { formatINR } from '../lib/format.js';
@@ -92,13 +93,7 @@ export default function CheckoutPage() {
   }
 
   if (authLoading || cartLoading) {
-    return (
-      <section className="sf-page">
-        <div className="sf-empty">
-          <p>Preparing checkout...</p>
-        </div>
-      </section>
-    );
+    return <PageSkeleton variant="checkout" />;
   }
 
   if (items.length === 0) {
@@ -124,9 +119,9 @@ export default function CheckoutPage() {
     <section className="sf-page">
       <div className="sf-header">
         <div className="sf-header-copy">
-          <span className="eyebrow">Secure Checkout</span>
-          <h1 className="sf-headline" style={{ fontSize: 'clamp(2.2rem, 5vw, 3.6rem)' }}>
-            Checkout
+          <span className="ed-eyebrow">Secure Checkout</span>
+          <h1 className="sf-headline">
+            <em>Checkout</em>
           </h1>
         </div>
         <Link to="/cart" className="text-link">

@@ -1,6 +1,7 @@
 import BuildSheet from '../studio/BuildSheet';
 import { Link, useNavigate } from 'react-router-dom';
 import { ShoppingBag, Trash2 } from 'lucide-react';
+import PageSkeleton from '../components/PageSkeleton.jsx';
 import { useAuth } from '../context/AuthContext.jsx';
 import { useCart } from '../context/CartContext.jsx';
 import { formatINR, resolveMediaUrl } from '../lib/format.js';
@@ -35,9 +36,9 @@ export default function CartPage() {
     <section className="sf-page">
       <div className="sf-header">
         <div className="sf-header-copy">
-          <span className="eyebrow">Shopping Bag</span>
-          <h1 className="sf-headline" style={{ fontSize: 'clamp(2.2rem, 5vw, 3.6rem)' }}>
-            Your Cart
+          <span className="ed-eyebrow">Shopping Bag</span>
+          <h1 className="sf-headline">
+            Your <em>cart</em>
           </h1>
         </div>
         {items.length > 0 && (
@@ -70,9 +71,7 @@ export default function CartPage() {
       {error && <p className="form-error">{error}</p>}
 
       {loading ? (
-        <div className="sf-empty">
-          <p>Loading your cart...</p>
-        </div>
+        <PageSkeleton variant="cart" />
       ) : items.length === 0 ? (
         <div className="sf-empty">
           <ShoppingBag size={36} color="#5c5850" />
@@ -111,19 +110,7 @@ export default function CartPage() {
                     {item.image_url ? (
                       <img src={resolveMediaUrl(item.image_url)} alt={item.name} />
                     ) : (
-                      <div
-                        className="sf-fallback sf-fallback-compact"
-                        style={{ padding: 10, gap: 6 }}
-                      >
-                        <div className="sf-mattress-art" style={{ width: '80%' }}>
-                          <div className="sf-layer sf-layer-top" style={{ height: 10 }} />
-                          <div
-                            className="sf-layer sf-layer-mid"
-                            style={{ height: 9, background: '#b85d35' }}
-                          />
-                          <div className="sf-layer sf-layer-base" style={{ height: 11 }} />
-                        </div>
-                      </div>
+                      <img src="/images/materials-edge.jpg" alt={item.name} />
                     )}
                   </Link>
 

@@ -209,7 +209,9 @@ export default function ProfilePage() {
   return (
     <section className="page-hero">
       <span className="eyebrow">Account Settings · {getRoleLabel(role)}</span>
-      <h1 className="big-headline">Profile</h1>
+      <h1 className="big-headline">
+        Your <em>profile</em>
+      </h1>
 
       <div className="profile-header">
         {user?.avatar_url ? (

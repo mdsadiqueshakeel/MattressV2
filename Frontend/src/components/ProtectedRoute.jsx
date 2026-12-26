@@ -1,4 +1,5 @@
 import { Link, Navigate, useLocation } from 'react-router-dom';
+import PageSkeleton from './PageSkeleton.jsx';
 import { useAuth } from '../context/AuthContext.jsx';
 import { getHomeRouteForRole, getRoleLabel } from '../lib/auth.js';
 
@@ -11,13 +12,7 @@ export default function ProtectedRoute({ allowedRoles, children }) {
   const location = useLocation();
 
   if (isLoading) {
-    return (
-      <section className="page-hero">
-        <span className="eyebrow">RBAC · Verifying Access</span>
-        <h1 className="big-headline">Checking</h1>
-        <p className="subtitle">Verifying your token and role with the server...</p>
-      </section>
-    );
+    return <PageSkeleton variant="route" />;
   }
 
   if (!isAuthenticated) {

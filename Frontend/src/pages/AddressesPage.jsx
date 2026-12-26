@@ -1,5 +1,6 @@
 import { useCallback, useEffect, useState } from 'react';
 import AddressMapPicker from '../components/AddressMapPicker.jsx';
+import PageSkeleton from '../components/PageSkeleton.jsx';
 import { useAuth } from '../context/AuthContext.jsx';
 import { authFetch } from '../lib/auth.js';
 
@@ -447,7 +448,7 @@ export default function AddressesPage() {
       )}
 
       {loadingList ? (
-        <p className="subtitle">Loading saved addresses...</p>
+        <PageSkeleton variant="addresses" />
       ) : addresses.length === 0 ? (
         <div className="note-box">
           <strong>No saved addresses yet.</strong> Click{' '}

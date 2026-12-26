@@ -192,7 +192,7 @@ export default function ProductDetailPage() {
 
         {/* Info & Actions */}
         <div className="sf-detail-info">
-          <span className="eyebrow">{product.category}</span>
+          <span className="ed-eyebrow">{product.category}</span>
           <h1 className="sf-detail-title">{product.name}</h1>
           {product.short_description && (
             <p className="sf-detail-short">{product.short_description}</p>

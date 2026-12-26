@@ -91,12 +91,17 @@ export default function AuthPage() {
 
   return (
     <section className="page-hero">
-      <span className="eyebrow">Account &amp; RBAC</span>
-      <h1 className="big-headline">Sign Up / Login</h1>
+      <span className="eyebrow">Account</span>
+      <h1 className="big-headline">
+        {mode === 'signup' ? (
+          <>Create <em>account</em></>
+        ) : (
+          <>Welcome <em>back</em></>
+        )}
+      </h1>
       <p className="subtitle">
-        Sign in with your email and password or continue with Google. Your role
-        (user, admin, or delivery) is resolved automatically from the backend
-        token.
+        Sign in with your email and password or continue with Google. Your
+        access level is resolved automatically from your account.
       </p>
 
       <div className="auth-card">

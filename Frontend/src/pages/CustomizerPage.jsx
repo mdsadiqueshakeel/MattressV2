@@ -13,6 +13,7 @@ import {
 } from 'lucide-react';
 import { useCart } from '../context/CartContext';
 import { useAuth } from '../context/AuthContext';
+import PageSkeleton from '../components/PageSkeleton';
 import { adminRequest as request } from '../services/admin/apiClient';
 import {
   customerCatalog,
@@ -68,21 +69,25 @@ export default function CustomizerPage() {
       document.removeEventListener('visibilitychange', reload);
     };
   }, [attempt]);
-  if (!catalog || error)
+  if (!catalog && !error) {
+    return <PageSkeleton variant="studio" />;
+  }
+  if (error)
     return (
-      <section className="page-hero">
-        <h1>Mattress Studio</h1>
-        {error ? (
-          <>
-            <p role="alert">{error}</p>
-            <button className="btn btn-primary" onClick={() => retry(attempt + 1)}>
-              Retry
-            </button>{' '}
-            <Link to="/products">Browse products</Link>
-          </>
-        ) : (
-          <p>Loading materials…</p>
-        )}
+      <section className="page-hero" style={{ maxWidth: 640, margin: '80px auto', padding: '0 24px' }}>
+        <span className="eyebrow">3D Studio</span>
+        <h1 className="big-headline">
+          Unable to load <em>studio</em>
+        </h1>
+        <p className="subtitle" role="alert">{error}</p>
+        <div className="action-row">
+          <button className="btn btn-primary" onClick={() => retry(attempt + 1)}>
+            Retry
+          </button>
+          <Link to="/products" className="btn btn-google">
+            Browse products
+          </Link>
+        </div>
       </section>
     );
   return (
@@ -252,8 +257,14 @@ function Studio({ c, fromBag, reload }) {
         ? 'Estimate only · Ordering is not open yet'
         : '');
   const dim = display(d.length_mm, unit) + ' × ' + measure(d.width_mm, unit);
+  const showRightPanel = stage === 1;
   return (
-    <div className="ns" data-stage={stage} data-expanded={expanded}>
+    <div
+      className="ns"
+      data-stage={stage}
+      data-expanded={expanded}
+      data-panels={showRightPanel ? 'dual' : 'single'}
+    >
       {import.meta.env.VITE_STUDIO_FIXTURE === 'true' && (
         <div className="ns-fixture">
           Local preview · Test materials and prices · Orders are simulated
@@ -265,33 +276,35 @@ function Studio({ c, fromBag, reload }) {
           className="ns-mobile"
           onClick={() => (stage ? go(stage - 1) : navigate('/'))}
         >
-          <ArrowLeft />
+          <ArrowLeft size={19} strokeWidth={1.6} />
         </button>
         <Link className="ns-brand" to="/">
-          NOCTE
+          DIY Mattress
         </Link>
-        <em>Mattress Studio</em>
+        <em>3D Studio</em>
         <nav aria-label="Design steps">
           {steps.map((name, i) => (
             <button key={name} aria-current={stage === i ? 'step' : undefined} onClick={() => go(i)}>
-              <i>{stage > i ? <Check size={16} /> : i + 1}</i>
-              {name}
+              <i>{stage > i ? <Check size={13} strokeWidth={2.2} /> : i + 1}</i>
+              <span>{name}</span>
             </button>
           ))}
         </nav>
-        <button
-          className="ns-save"
-          aria-label={same ? 'Unsave build' : 'Save build'}
-          aria-pressed={same}
-          onClick={bookmark}
-        >
-          <Bookmark size={17} fill={same ? 'currentColor' : 'none'} />
-          <span>{same ? 'Saved' : 'Save build'}</span>
-        </button>
-        <Link className="ns-dark ns-cart" to="/cart" aria-label={'Bag with ' + itemCount + ' items'}>
-          <ShoppingBag size={19} />
-          <span>Bag ({itemCount})</span>
-        </Link>
+        <div className="ns-header-actions">
+          <button
+            className="ns-save"
+            aria-label={same ? 'Unsave build' : 'Save build'}
+            aria-pressed={same}
+            onClick={bookmark}
+          >
+            <Bookmark size={16} strokeWidth={1.6} fill={same ? 'currentColor' : 'none'} />
+            <span>{same ? 'Saved' : 'Save'}</span>
+          </button>
+          <Link className="ns-dark ns-cart" to="/cart" aria-label={'Bag with ' + itemCount + ' items'}>
+            <ShoppingBag size={16} strokeWidth={1.6} />
+            <span>Bag ({itemCount})</span>
+          </Link>
+        </div>
       </header>
       <div className="ns-work">
         <aside className="ns-left">
@@ -309,15 +322,11 @@ function Studio({ c, fromBag, reload }) {
           {...{ c, d, index, select, mode, setMode, unit, stage }}
           under={stage === 2 && surface === 2}
         />
-        <aside className="ns-right">
-          {stage === 1 ? (
+        {showRightPanel && (
+          <aside className="ns-right">
             <Properties {...props} />
-          ) : stage === 3 ? (
-            <Stack {...props} compact />
-          ) : (
-            <Review {...props} />
-          )}
-        </aside>
+          </aside>
+        )}
         <section className="ns-sheet" ref={panel}>
           <button
             className="ns-handle"

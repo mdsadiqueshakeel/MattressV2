@@ -1,49 +1,36 @@
 import { resolveMediaUrl } from '../lib/format.js';
 
+const EDITORIAL_FALLBACKS = [
+  '/images/hero-bedroom.jpg',
+  '/images/materials-edge.jpg',
+  '/images/materials-tuft.jpg',
+  '/images/materials-linen.jpg',
+];
+
+function pickFallbackImage(product) {
+  const key = `${product?.slug || ''}${product?.category || ''}`;
+  let hash = 0;
+  for (let i = 0; i < key.length; i++) {
+    hash = (hash * 31 + key.charCodeAt(i)) >>> 0;
+  }
+  return EDITORIAL_FALLBACKS[hash % EDITORIAL_FALLBACKS.length];
+}
+
 /**
- * Displays a product's uploaded WebP image if available, or a clean
- * architectural stacked-mattress illustration tailored to the product's category.
+ * Displays a product's uploaded WebP image if available, or a cohesive
+ * editorial mattress photograph until custom photos are uploaded.
  */
 export default function ProductVisual({ product, image, compact = false }) {
-  const src = image?.image_url ? resolveMediaUrl(image.image_url) : '';
-
-  if (src) {
-    return (
-      <img
-        src={src}
-        alt={product.name}
-        className="sf-media-img"
-        loading={compact ? 'lazy' : 'eager'}
-      />
-    );
-  }
-
-  const height = product?.specifications?.height_in;
-  const catLower = (product?.category || '').toLowerCase();
-  const accent = catLower.includes('latex')
-    ? '#4e6f5b'
-    : catLower.includes('coir')
-    ? '#8b6342'
-    : catLower.includes('ortho')
-    ? '#334e68'
-    : catLower.includes('memory')
-    ? '#b85d35'
-    : '#5b534a';
+  const src = image?.image_url
+    ? resolveMediaUrl(image.image_url)
+    : pickFallbackImage(product);
 
   return (
-    <div
-      className={compact ? 'sf-fallback sf-fallback-compact' : 'sf-fallback'}
-      aria-hidden="true"
-    >
-      <div className="sf-mattress-art">
-        <div className="sf-layer sf-layer-top" />
-        <div className="sf-layer sf-layer-mid" style={{ background: accent }} />
-        <div className="sf-layer sf-layer-base" />
-      </div>
-      <div className="sf-fallback-meta">
-        <span>{product?.category || 'Mattress'}</span>
-        {height ? <span>{height}&Prime; Profile</span> : null}
-      </div>
-    </div>
+    <img
+      src={src}
+      alt={product?.name || 'DIY Mattress'}
+      className="sf-media-img"
+      loading={compact ? 'lazy' : 'eager'}
+    />
   );
 }

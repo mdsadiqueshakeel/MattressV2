@@ -36,9 +36,15 @@ export default function DeliveryPartnerPage() {
 
   return (
     <section className="page-hero">
-      <span className="eyebrow">Delivery RBAC · {getRoleLabel(role)}</span>
+      <span className="eyebrow">Delivery Portal · {getRoleLabel(role)}</span>
       <h1 className="big-headline">
-        {id ? 'Delivery Details' : isManageView ? 'Manage Deliveries' : 'Delivery Partner'}
+        {id ? (
+          <>Delivery <em>details</em></>
+        ) : isManageView ? (
+          <>Manage <em>deliveries</em></>
+        ) : (
+          <>Delivery <em>partner</em></>
+        )}
       </h1>
       <p className="subtitle">
         Signed in as <strong>{user?.full_name || user?.email}</strong>.{' '}
