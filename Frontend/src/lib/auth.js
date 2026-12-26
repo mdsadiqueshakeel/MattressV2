@@ -1,6 +1,6 @@
 const rawApiBase = import.meta.env.VITE_API_BASE_URL;
 export const API_BASE_URL =
-  rawApiBase !== undefined ? rawApiBase.replace(/\/+$/, '') : '';
+  typeof rawApiBase === 'string' ? rawApiBase.trim().replace(/\/+$/, '') : '';
 
 export const TOKEN_KEY = 'diy_mattress_access_token';
 export const USER_KEY = 'diy_mattress_user';

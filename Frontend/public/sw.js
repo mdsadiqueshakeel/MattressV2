@@ -1,4 +1,4 @@
-const CACHE_NAME = 'diy-mattress-v1';
+const CACHE_NAME = 'diy-mattress-v2';
 
 const APP_SHELL_ASSETS = [
   '/',

@@ -1,21 +1,20 @@
 version: 1
-applications:
-  - appRoot: Frontend
-    frontend:
-      phases:
-        preBuild:
-          commands:
-            - nvm install 22 || true
-            - nvm use 22 || true
-            - node -v
-            - npm ci
-        build:
-          commands:
-            - npm run build
-      artifacts:
-        baseDirectory: dist
-        files:
-          - '**/*'
-      cache:
-        paths:
-          - node_modules/**/*
+frontend:
+  phases:
+    preBuild:
+      commands:
+        - nvm install 22 || true
+        - nvm use 22 || true
+        - node -v
+        - cd Frontend && npm ci
+    build:
+      commands:
+        - test -n "$VITE_API_BASE_URL" && echo "VITE_API_BASE_URL is set ($VITE_API_BASE_URL)" || echo "WARNING - VITE_API_BASE_URL is EMPTY at build time"
+        - cd Frontend && npm run build
+  artifacts:
+    baseDirectory: Frontend/dist
+    files:
+      - '**/*'
+  cache:
+    paths:
+      - Frontend/node_modules/**/*
