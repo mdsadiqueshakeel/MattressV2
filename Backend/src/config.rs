@@ -132,6 +132,28 @@ impl AppConfig {
             allowed_origins.push(prod.clone());
         }
 
+        // Support comma-separated ALLOWED_ORIGINS (e.g. Amplify + custom domains).
+        if let Ok(extra) = env::var("ALLOWED_ORIGINS") {
+            for origin in extra.split(',') {
+                let trimmed = origin.trim().trim_end_matches('/').to_string();
+                if !trimmed.is_empty() && !allowed_origins.contains(&trimmed) {
+                    allowed_origins.push(trimmed);
+                }
+            }
+        }
+
+        // Ensure deployed Amplify & custom storefront domains are allowed even if EC2 .env only sets local/prod URL.
+        for default_origin in [
+            "https://main.d106l6scg7f0dz.amplifyapp.com",
+            "https://diymattress.in",
+            "https://www.diymattress.in",
+        ] {
+            let s = default_origin.to_string();
+            if !allowed_origins.contains(&s) {
+                allowed_origins.push(s);
+            }
+        }
+
         let dev_frontend =
             env::var("DEV_FRONTEND_URL").unwrap_or_else(|_| "http://localhost:5173".to_string());
         let dev_trimmed = dev_frontend.trim().trim_end_matches('/').to_string();
