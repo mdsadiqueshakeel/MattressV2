@@ -12,7 +12,10 @@ const intFormatter = new Intl.NumberFormat('en-IN');
 /**
  * Formats integer minor units (paise) as Indian Rupee currency string (e.g. ₹12,000.00).
  */
-export function formatINR(minorUnits) {
+export function formatINR(minorUnits, currency = 'INR') {
+  if (currency && currency !== 'INR' && /^[A-Z]{3}$/.test(currency)) {
+    return new Intl.NumberFormat('en-IN', {style:'currency', currency}).format(minorUnits / 100);
+  }
   const numeric = typeof minorUnits === 'number' ? minorUnits : Number(minorUnits || 0);
   if (!Number.isFinite(numeric)) return '₹0.00';
   return inrFormatter.format(numeric / 100);

@@ -1,3 +1,4 @@
+import BuildSheet from '../studio/BuildSheet';
 import { useEffect, useState } from 'react';
 import { Link, useParams, useSearchParams } from 'react-router-dom';
 import { CheckCircle2 } from 'lucide-react';
@@ -203,6 +204,7 @@ export default function OrderDetailPage() {
                     </strong>
                     <div className="cart-item-meta">
                       <span>Qty: {item.quantity}</span>
+                      <BuildSheet snapshot={snap}/>
                       {snap.selected_size && (
                         <span className="cart-size-pill">{snap.selected_size}</span>
                       )}
@@ -210,11 +212,11 @@ export default function OrderDetailPage() {
                   </div>
                   <div className="cart-item-right">
                     <span className="cart-line-price">
-                      {formatINR(item.final_amount_minor)}
+                      {formatINR(item.final_amount_minor, order.currency)}
                     </span>
                     {item.discount_minor > 0 && (
                       <span className="cart-line-save">
-                        Saved {formatINR(item.discount_minor)}
+                        Saved {formatINR(item.discount_minor, order.currency)}
                       </span>
                     )}
                   </div>
@@ -249,13 +251,13 @@ export default function OrderDetailPage() {
           <h2 className="cart-summary-title">Order Summary</h2>
           <div className="cart-summary-row">
             <span>Total MRP</span>
-            <span>{formatINR(order.subtotal_minor)}</span>
+            <span>{formatINR(order.subtotal_minor, order.currency)}</span>
           </div>
           {order.discount_minor > 0 && (
             <div className="cart-summary-row">
               <span>Discount</span>
               <span className="cart-summary-discount">
-                − {formatINR(order.discount_minor)}
+                − {formatINR(order.discount_minor, order.currency)}
               </span>
             </div>
           )}
@@ -265,7 +267,7 @@ export default function OrderDetailPage() {
           </div>
           <div className="cart-summary-total">
             <span>Total Amount</span>
-            <span>{formatINR(order.total_minor)}</span>
+            <span>{formatINR(order.total_minor, order.currency)}</span>
           </div>
 
           <div

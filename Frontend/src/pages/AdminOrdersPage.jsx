@@ -1,3 +1,4 @@
+import BuildSheet from '../studio/BuildSheet';
 import { useCallback, useEffect, useState } from 'react';
 import { Link, useParams } from 'react-router-dom';
 import {
@@ -147,7 +148,7 @@ function OrderDetailsView({ orderId }) {
     }
     if (detail && minor > detail.outstanding_minor) {
       toast.error(
-        `Amount cannot exceed outstanding balance (${formatINR(detail.outstanding_minor)}).`
+        `Amount cannot exceed outstanding balance (${formatINR(detail.outstanding_minor, detail.currency)}).`
       );
       return;
     }
@@ -341,7 +342,7 @@ function OrderDetailsView({ orderId }) {
                       <tr key={item.id}>
                         <td>
                           <span className="adm-cell-primary">{item.product_name_snapshot}</span>
-                          {item.configuration_snapshot &&
+                          {item.configuration_snapshot?.bom ? <BuildSheet snapshot={item.configuration_snapshot} quantity={item.quantity} admin/> : item.configuration_snapshot &&
                             Object.keys(item.configuration_snapshot).length > 0 && (
                               <span className="adm-cell-sub">
                                 {Object.entries(item.configuration_snapshot)
@@ -354,10 +355,10 @@ function OrderDetailsView({ orderId }) {
                           <StatusBadge status={item.item_type} tone="neutral" />
                         </td>
                         <td className="adm-cell-num">{item.quantity}</td>
-                        <td className="adm-cell-num">{formatINR(item.unit_price_minor)}</td>
-                        <td className="adm-cell-num">{formatINR(item.discount_minor)}</td>
+                        <td className="adm-cell-num">{formatINR(item.unit_price_minor, detail.currency)}</td>
+                        <td className="adm-cell-num">{formatINR(item.discount_minor, detail.currency)}</td>
                         <td className="adm-cell-num adm-cell-primary">
-                          {formatINR(item.final_amount_minor)}
+                          {formatINR(item.final_amount_minor, detail.currency)}
                         </td>
                       </tr>
                     ))}
@@ -377,13 +378,13 @@ function OrderDetailsView({ orderId }) {
               }}
             >
               <div>
-                Subtotal: <strong className="adm-cell-num">{formatINR(detail.subtotal_minor)}</strong>
+                Subtotal: <strong className="adm-cell-num">{formatINR(detail.subtotal_minor, detail.currency)}</strong>
               </div>
               <div>
-                Discount: <strong className="adm-cell-num">{formatINR(detail.discount_minor)}</strong>
+                Discount: <strong className="adm-cell-num">{formatINR(detail.discount_minor, detail.currency)}</strong>
               </div>
               <div style={{ fontSize: '1.05rem', marginTop: 4 }}>
-                Total: <strong className="adm-cell-num">{formatINR(detail.total_minor)}</strong>
+                Total: <strong className="adm-cell-num">{formatINR(detail.total_minor, detail.currency)}</strong>
               </div>
             </div>
           </div>
@@ -492,11 +493,11 @@ function OrderDetailsView({ orderId }) {
                 <StatusBadge status={detail.payment_status} />
               </dd>
               <dt>Total</dt>
-              <dd className="adm-cell-num">{formatINR(detail.total_minor)}</dd>
+              <dd className="adm-cell-num">{formatINR(detail.total_minor, detail.currency)}</dd>
               <dt>Collected</dt>
-              <dd className="adm-cell-num">{formatINR(detail.total_collected_minor)}</dd>
+              <dd className="adm-cell-num">{formatINR(detail.total_collected_minor, detail.currency)}</dd>
               <dt>Pending</dt>
-              <dd className="adm-cell-num">{formatINR(detail.outstanding_minor)}</dd>
+              <dd className="adm-cell-num">{formatINR(detail.outstanding_minor, detail.currency)}</dd>
             </dl>
 
             {canCollectCash ? (
@@ -555,7 +556,7 @@ function OrderDetailsView({ orderId }) {
                     <span>
                       {humanizeStatus(p.payment_method)} · {formatDateTime(p.collected_at || p.created_at)}
                     </span>
-                    <strong className="adm-cell-num">{formatINR(p.amount_minor)}</strong>
+                    <strong className="adm-cell-num">{formatINR(p.amount_minor, detail.currency)}</strong>
                   </div>
                 ))}
               </div>
@@ -862,7 +863,7 @@ export default function AdminOrdersPage() {
                     </td>
                     <td className="adm-cell-num">{formatDateTime(order.created_at)}</td>
                     <td className="adm-cell-num adm-cell-primary">
-                      {formatINR(order.total_minor)}
+                      {formatINR(order.total_minor, order.currency)}
                     </td>
                     <td>
                       <StatusBadge status={order.payment_method} />

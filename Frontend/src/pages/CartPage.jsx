@@ -1,3 +1,4 @@
+import BuildSheet from '../studio/BuildSheet';
 import { Link, useNavigate } from 'react-router-dom';
 import { ShoppingBag, Trash2 } from 'lucide-react';
 import { useAuth } from '../context/AuthContext.jsx';
@@ -104,7 +105,7 @@ export default function CartPage() {
               return (
                 <article key={item.id} className="cart-item-card">
                   <Link
-                    to={`/product/${item.slug || item.product_id}`}
+                    to={item.studio_snapshot?'/customizer':`/product/${item.slug || item.product_id}`} state={item.studio_snapshot?{design:item.studio_snapshot.design}:undefined}
                     className="cart-item-media"
                   >
                     {item.image_url ? (
@@ -129,7 +130,7 @@ export default function CartPage() {
                   <div className="cart-item-body">
                     <span className="sf-card-category">{item.category}</span>
                     <Link
-                      to={`/product/${item.slug || item.product_id}`}
+                      to={item.studio_snapshot?'/customizer':`/product/${item.slug || item.product_id}`} state={item.studio_snapshot?{design:item.studio_snapshot.design}:undefined}
                       className="cart-item-title"
                     >
                       {item.name}
@@ -139,9 +140,10 @@ export default function CartPage() {
                       {item.selected_size && (
                         <span className="cart-size-pill">Size: {item.selected_size}</span>
                       )}
-                      <span>Unit: {formatINR(item.unit_selling_price_minor)}</span>
+                      <span>Unit: {formatINR(item.unit_selling_price_minor, cart.currency)}</span>
                     </div>
 
+                    <BuildSheet snapshot={item.studio_snapshot}/>
                     {item.stock_issue && (
                       <p className="cart-item-issue">{item.stock_issue}</p>
                     )}
@@ -187,15 +189,15 @@ export default function CartPage() {
 
                   <div className="cart-item-right">
                     <span className="cart-line-price">
-                      {formatINR(item.line_selling_minor)}
+                      {formatINR(item.line_selling_minor, cart.currency)}
                     </span>
                     {saveAmt > 0 && (
                       <>
                         <span className="cart-line-mrp">
-                          {formatINR(item.line_actual_minor)}
+                          {formatINR(item.line_actual_minor, cart.currency)}
                         </span>
                         <span className="cart-line-save">
-                          Save {formatINR(saveAmt)}
+                          Save {formatINR(saveAmt, cart.currency)}
                         </span>
                       </>
                     )}
@@ -212,14 +214,14 @@ export default function CartPage() {
 
             <div className="cart-summary-row">
               <span>Total MRP</span>
-              <span>{formatINR(cart.subtotal_minor)}</span>
+              <span>{formatINR(cart.subtotal_minor, cart.currency)}</span>
             </div>
 
             {cart.discount_minor > 0 && (
               <div className="cart-summary-row">
                 <span>Product Discount</span>
                 <span className="cart-summary-discount">
-                  − {formatINR(cart.discount_minor)}
+                  − {formatINR(cart.discount_minor, cart.currency)}
                 </span>
               </div>
             )}
@@ -231,12 +233,12 @@ export default function CartPage() {
 
             <div className="cart-summary-total">
               <span>Total Amount</span>
-              <span>{formatINR(cart.total_minor)}</span>
+              <span>{formatINR(cart.total_minor, cart.currency)}</span>
             </div>
 
             {cart.discount_minor > 0 && (
               <div className="cart-savings-banner">
-                You will save {formatINR(cart.discount_minor)} on this order
+                You will save {formatINR(cart.discount_minor, cart.currency)} on this order
               </div>
             )}
 

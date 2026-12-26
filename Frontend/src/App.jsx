@@ -22,6 +22,7 @@ const OAuthCallbackPage = lazy(() => import('./pages/OAuthCallbackPage.jsx'));
 const CompleteProfilePage = lazy(() => import('./pages/CompleteProfilePage.jsx'));
 const ForgotPasswordPage = lazy(() => import('./pages/ForgotPasswordPage.jsx'));
 const ResetPasswordPage = lazy(() => import('./pages/ResetPasswordPage.jsx'));
+const AdminStudioPage = lazy(() => import('./pages/AdminStudioPage.jsx'));
 const AdminDashboardPage = lazy(() => import('./pages/AdminDashboardPage.jsx'));
 const AdminProductsPage = lazy(() => import('./pages/AdminProductsPage.jsx'));
 const AdminFoamPage = lazy(() => import('./pages/AdminFoamPage.jsx'));
@@ -43,6 +44,7 @@ export default function App() {
   return (
     <Suspense fallback={<RouteLoader />}>
       <Routes>
+        <Route path="/customizer" element={<CustomizerPage />} />
         {/* Dedicated Admin Panel Shell (Sidebar only, no storefront nav) */}
         <Route
           path="/admin"
@@ -57,6 +59,7 @@ export default function App() {
           <Route path="products" element={<AdminProductsPage />} />
           <Route path="products/new" element={<AdminProductsPage />} />
           <Route path="products/:id" element={<AdminProductsPage />} />
+          <Route path="studio" element={<AdminStudioPage />} />
           <Route path="foam" element={<AdminFoamPage />} />
           <Route path="fabric" element={<AdminFabricPage />} />
           <Route path="fabrics" element={<Navigate to="/admin/fabric" replace />} />
@@ -73,7 +76,7 @@ export default function App() {
           <Route path="/products" element={<ProductPage />} />
           <Route path="/product" element={<ProductPage />} />
           <Route path="/product/:id" element={<ProductDetailPage />} />
-          <Route path="/customizer" element={<CustomizerPage />} />
+
           <Route path="/cart" element={<CartPage />} />
           <Route path="/checkout" element={<CheckoutPage />} />
 

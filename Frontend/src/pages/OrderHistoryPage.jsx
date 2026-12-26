@@ -126,7 +126,7 @@ export default function OrderHistoryPage() {
 
                   <div style={{ textAlign: 'right' }}>
                     <div className="cart-line-price">
-                      {formatINR(order.total_minor)}
+                      {formatINR(order.total_minor, order.currency)}
                     </div>
                     <div className="cart-item-meta" style={{ justifyContent: 'flex-end' }}>
                       <span style={{ textTransform: 'uppercase' }}>

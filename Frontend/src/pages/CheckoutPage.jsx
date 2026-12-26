@@ -294,7 +294,7 @@ export default function CheckoutPage() {
                     <span className="co-mini-meta">{item.selected_size}</span>
                   )}
                 </div>
-                <strong>{formatINR(item.line_selling_minor)}</strong>
+                <strong>{formatINR(item.line_selling_minor, cart.currency)}</strong>
               </div>
             ))}
           </div>
@@ -302,13 +302,13 @@ export default function CheckoutPage() {
           <div style={{ borderTop: '1px solid #eee8de', paddingTop: 12, display: 'flex', flexDirection: 'column', gap: 10 }}>
             <div className="cart-summary-row">
               <span>Total MRP</span>
-              <span>{formatINR(cart.subtotal_minor)}</span>
+              <span>{formatINR(cart.subtotal_minor, cart.currency)}</span>
             </div>
             {cart.discount_minor > 0 && (
               <div className="cart-summary-row">
                 <span>Product Discount</span>
                 <span className="cart-summary-discount">
-                  − {formatINR(cart.discount_minor)}
+                  − {formatINR(cart.discount_minor, cart.currency)}
                 </span>
               </div>
             )}
@@ -320,12 +320,12 @@ export default function CheckoutPage() {
 
           <div className="cart-summary-total">
             <span>Total Payable</span>
-            <span>{formatINR(cart.total_minor)}</span>
+            <span>{formatINR(cart.total_minor, cart.currency)}</span>
           </div>
 
           {cart.discount_minor > 0 && (
             <div className="cart-savings-banner">
-              Total savings: {formatINR(cart.discount_minor)}
+              Total savings: {formatINR(cart.discount_minor, cart.currency)}
             </div>
           )}
 
@@ -336,7 +336,7 @@ export default function CheckoutPage() {
             className="btn btn-primary"
             disabled={placing || !selectedAddressId || cart.has_issues}
           >
-            {placing ? 'Placing Order...' : `Place Order · ${formatINR(cart.total_minor)}`}
+            {placing ? 'Placing Order...' : `Place Order · ${formatINR(cart.total_minor, cart.currency)}`}
           </button>
 
           <p className="sf-tax-note" style={{ margin: 0, textAlign: 'center' }}>

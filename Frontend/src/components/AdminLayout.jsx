@@ -23,6 +23,7 @@ const ADMIN_NAV_ITEMS = [
   { to: '/admin/products', label: 'Products', icon: Package },
   { to: '/admin/foam', label: 'Foam Materials', icon: Layers },
   { to: '/admin/fabric', label: 'Fabrics', icon: SwatchBook },
+  { to: '/admin/studio', label: 'Studio settings', icon: Layers },
   { to: '/admin/orders', label: 'Orders', icon: ShoppingBag },
   { to: '/admin/delivery-partners', label: 'Delivery Partners', icon: Truck },
 ];
@@ -32,6 +33,7 @@ function getBreadcrumbInfo(pathname) {
   if (pathname.startsWith('/admin/products')) return { section: 'Products', detail: null };
   if (pathname.startsWith('/admin/foam')) return { section: 'Foam Materials', detail: null };
   if (pathname.startsWith('/admin/fabric')) return { section: 'Fabrics', detail: null };
+  if (pathname.startsWith('/admin/studio')) return { section: 'Studio settings', detail: null };
   if (pathname.startsWith('/admin/orders/')) {
     return { section: 'Orders', detail: 'Order Details', backTo: '/admin/orders' };
   }
