@@ -1,10 +1,13 @@
 import { NavLink, Outlet, useNavigate } from 'react-router-dom';
+import { ShoppingBag } from 'lucide-react';
 import { useAuth } from '../context/AuthContext.jsx';
+import { useCart } from '../context/CartContext.jsx';
 import { ROLES, getRoleLabel } from '../lib/auth.js';
 
 export default function Layout() {
   const navigate = useNavigate();
   const { isAuthenticated, user, role, hasRole, logout } = useAuth();
+  const { itemCount } = useCart();
 
   function handleLogout() {
     logout();
@@ -50,12 +53,18 @@ export default function Layout() {
             </NavLink>
 
             <NavLink
-              to="/checkout"
+              to="/cart"
               className={({ isActive }) =>
-                isActive ? 'nav-link active' : 'nav-link'
+                isActive ? 'nav-link nav-cart-link active' : 'nav-link nav-cart-link'
               }
             >
-              Checkout
+              <ShoppingBag size={16} aria-hidden="true" />
+              <span>Cart</span>
+              {itemCount > 0 && (
+                <span className="nav-cart-badge" aria-label={`${itemCount} items in cart`}>
+                  {itemCount > 99 ? '99+' : itemCount}
+                </span>
+              )}
             </NavLink>
 
             {hasRole(ROLES.ADMIN) && (
@@ -82,6 +91,14 @@ export default function Layout() {
 
             {isAuthenticated && (
               <>
+                <NavLink
+                  to="/order-history"
+                  className={({ isActive }) =>
+                    isActive ? 'nav-link active' : 'nav-link'
+                  }
+                >
+                  Orders
+                </NavLink>
                 <NavLink
                   to="/addresses"
                   className={({ isActive }) =>

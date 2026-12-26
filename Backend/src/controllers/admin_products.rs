@@ -12,7 +12,8 @@ use crate::{
     models::{
         product::{
             CreateProductRequest, Product, ProductDetail, ProductImage, ProductListQuery,
-            UpdateProductImageRequest, UpdateProductRequest, UploadImageQuery,
+            ToggleFeaturedRequest, UpdateProductImageRequest, UpdateProductRequest,
+            UploadImageQuery,
         },
         user::MessageResponse,
     },
@@ -94,6 +95,9 @@ pub async fn list_products(
     if let Some(is_active) = query.is_active {
         count_qb.push(" AND is_active = ").push_bind(is_active);
     }
+    if let Some(is_featured) = query.is_featured {
+        count_qb.push(" AND is_featured = ").push_bind(is_featured);
+    }
     if let Some(ref cat) = category {
         count_qb
             .push(" AND LOWER(category) = LOWER(")
@@ -114,7 +118,7 @@ pub async fn list_products(
             id, name, slug, category, short_description, description,
             actual_price_minor, discounted_price_minor,
             COALESCE(discounted_price_minor, actual_price_minor) AS selling_price_minor,
-            currency, specifications, is_active, is_deleted, stock_quantity,
+            currency, specifications, is_active, is_featured, is_deleted, stock_quantity,
             created_at, updated_at
         FROM products
         WHERE 1=1
@@ -125,6 +129,9 @@ pub async fn list_products(
     }
     if let Some(is_active) = query.is_active {
         qb.push(" AND is_active = ").push_bind(is_active);
+    }
+    if let Some(is_featured) = query.is_featured {
+        qb.push(" AND is_featured = ").push_bind(is_featured);
     }
     if let Some(ref cat) = category {
         qb.push(" AND LOWER(category) = LOWER(")
@@ -228,14 +235,14 @@ pub async fn create_product(
         INSERT INTO products (
             id, name, slug, category, short_description, description,
             actual_price_minor, discounted_price_minor, currency,
-            specifications, is_active, stock_quantity
+            specifications, is_active, is_featured, stock_quantity
         )
-        VALUES ($1, $2, $3, $4, $5, $6, $7, $8, $9, $10, $11, $12)
+        VALUES ($1, $2, $3, $4, $5, $6, $7, $8, $9, $10, $11, $12, $13)
         RETURNING
             id, name, slug, category, short_description, description,
             actual_price_minor, discounted_price_minor,
             COALESCE(discounted_price_minor, actual_price_minor) AS selling_price_minor,
-            currency, specifications, is_active, is_deleted, stock_quantity,
+            currency, specifications, is_active, is_featured, is_deleted, stock_quantity,
             created_at, updated_at
         "#,
     )
@@ -262,6 +269,7 @@ pub async fn create_product(
     .bind(&currency)
     .bind(&specs)
     .bind(payload.is_active.unwrap_or(true))
+    .bind(payload.is_featured.unwrap_or(false))
     .bind(stock_quantity)
     .fetch_one(&state.db)
     .await;
@@ -275,6 +283,8 @@ pub async fn create_product(
         }
         Err(e) => return Err(AppError::Database(e)),
     };
+
+    state.catalog_cache.invalidate_all().await;
 
     Ok((
         StatusCode::CREATED,
@@ -405,14 +415,15 @@ pub async fn update_product(
             currency = $8,
             specifications = $9,
             is_active = $10,
-            stock_quantity = $11,
+            is_featured = $11,
+            stock_quantity = $12,
             updated_at = NOW()
-        WHERE id = $12 AND is_deleted = FALSE
+        WHERE id = $13 AND is_deleted = FALSE
         RETURNING
             id, name, slug, category, short_description, description,
             actual_price_minor, discounted_price_minor,
             COALESCE(discounted_price_minor, actual_price_minor) AS selling_price_minor,
-            currency, specifications, is_active, is_deleted, stock_quantity,
+            currency, specifications, is_active, is_featured, is_deleted, stock_quantity,
             created_at, updated_at
         "#,
     )
@@ -426,6 +437,7 @@ pub async fn update_product(
     .bind(&currency)
     .bind(&specifications)
     .bind(payload.is_active.unwrap_or(existing.is_active))
+    .bind(payload.is_featured.unwrap_or(existing.is_featured))
     .bind(stock_quantity)
     .bind(id)
     .fetch_one(&state.db)
@@ -440,6 +452,40 @@ pub async fn update_product(
         }
         Err(e) => return Err(AppError::Database(e)),
     };
+
+    state.catalog_cache.invalidate_all().await;
+
+    let images = fetch_product_images(&state, id).await?;
+    Ok(Json(ProductDetail { product, images }))
+}
+
+/// PATCH /api/v1/admin/products/{id}/featured
+/// Quickly toggles a product's featured status for the Home page.
+pub async fn toggle_featured(
+    State(state): State<AppState>,
+    Path(id): Path<Uuid>,
+    Json(payload): Json<ToggleFeaturedRequest>,
+) -> Result<Json<ProductDetail>, AppError> {
+    let product = sqlx::query_as::<_, Product>(
+        r#"
+        UPDATE products
+        SET is_featured = $1, updated_at = NOW()
+        WHERE id = $2 AND is_deleted = FALSE
+        RETURNING
+            id, name, slug, category, short_description, description,
+            actual_price_minor, discounted_price_minor,
+            COALESCE(discounted_price_minor, actual_price_minor) AS selling_price_minor,
+            currency, specifications, is_active, is_featured, is_deleted, stock_quantity,
+            created_at, updated_at
+        "#,
+    )
+    .bind(payload.is_featured)
+    .bind(id)
+    .fetch_optional(&state.db)
+    .await?
+    .ok_or_else(|| AppError::NotFound("Product not found".to_string()))?;
+
+    state.catalog_cache.invalidate_all().await;
 
     let images = fetch_product_images(&state, id).await?;
     Ok(Json(ProductDetail { product, images }))
@@ -465,6 +511,8 @@ pub async fn delete_product(
     if updated.rows_affected() == 0 {
         return Err(AppError::NotFound("Product not found".to_string()));
     }
+
+    state.catalog_cache.invalidate_all().await;
 
     Ok(Json(MessageResponse {
         message: "Product deleted (soft-deleted) successfully.".to_string(),
@@ -521,6 +569,7 @@ pub async fn upload_product_image(
             if let Some(old_url) = old_url_to_delete {
                 state.media.delete_url(&old_url).await;
             }
+            state.catalog_cache.invalidate_all().await;
             Ok((StatusCode::CREATED, Json(img)))
         }
         Err(err) => {
@@ -690,6 +739,7 @@ pub async fn update_product_image(
     .await?;
 
     tx.commit().await?;
+    state.catalog_cache.invalidate_all().await;
     Ok(Json(img))
 }
 
@@ -733,6 +783,7 @@ pub async fn delete_product_image(
 
     tx.commit().await?;
     state.media.delete_url(&deleted_url).await;
+    state.catalog_cache.invalidate_all().await;
 
     Ok(Json(MessageResponse {
         message: "Product image deleted successfully.".to_string(),
@@ -750,7 +801,7 @@ async fn fetch_product_by_id(
             id, name, slug, category, short_description, description,
             actual_price_minor, discounted_price_minor,
             COALESCE(discounted_price_minor, actual_price_minor) AS selling_price_minor,
-            currency, specifications, is_active, is_deleted, stock_quantity,
+            currency, specifications, is_active, is_featured, is_deleted, stock_quantity,
             created_at, updated_at
         FROM products
         WHERE id = $1
@@ -761,7 +812,7 @@ async fn fetch_product_by_id(
             id, name, slug, category, short_description, description,
             actual_price_minor, discounted_price_minor,
             COALESCE(discounted_price_minor, actual_price_minor) AS selling_price_minor,
-            currency, specifications, is_active, is_deleted, stock_quantity,
+            currency, specifications, is_active, is_featured, is_deleted, stock_quantity,
             created_at, updated_at
         FROM products
         WHERE id = $1 AND is_deleted = FALSE

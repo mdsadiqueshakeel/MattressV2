@@ -78,6 +78,10 @@ pub fn router(state: AppState) -> Router<AppState> {
                 .delete(admin_products::delete_product),
         )
         .route(
+            "/products/{id}/featured",
+            patch(admin_products::toggle_featured),
+        )
+        .route(
             "/products/{id}/images/{image_id}",
             patch(admin_products::update_product_image)
                 .delete(admin_products::delete_product_image),

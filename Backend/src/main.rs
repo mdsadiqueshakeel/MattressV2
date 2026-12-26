@@ -6,7 +6,10 @@ use tracing_subscriber::{layer::SubscriberExt, util::SubscriberInitExt, EnvFilte
 use mattress_backend::{
     config::AppConfig,
     db, routes,
-    services::media::{LocalMediaStorage, MediaService},
+    services::{
+        cache::CatalogCache,
+        media::{LocalMediaStorage, MediaService},
+    },
     state::AppState,
 };
 
@@ -80,6 +83,7 @@ async fn main() -> Result<(), Box<dyn std::error::Error>> {
         config,
         http_client,
         media,
+        catalog_cache: Arc::new(CatalogCache::default()),
     };
 
     let router = routes::build_router(app_state);

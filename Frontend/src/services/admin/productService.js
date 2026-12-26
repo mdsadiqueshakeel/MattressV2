@@ -21,6 +21,13 @@ export const productService = {
       opts
     );
   },
+  toggleFeatured(id, isFeatured, opts) {
+    return adminRequest(
+      `/api/v1/admin/products/${id}/featured`,
+      { method: 'PATCH', body: JSON.stringify({ is_featured: Boolean(isFeatured) }) },
+      opts
+    );
+  },
   remove(id, opts) {
     return adminRequest(`/api/v1/admin/products/${id}`, { method: 'DELETE' }, opts);
   },

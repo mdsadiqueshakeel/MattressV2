@@ -59,6 +59,7 @@ fn test_app_state(upload_dir: std::path::PathBuf) -> AppState {
         config,
         http_client: reqwest::Client::new(),
         media,
+        catalog_cache: Arc::new(mattress_backend::services::cache::CatalogCache::default()),
     }
 }
 

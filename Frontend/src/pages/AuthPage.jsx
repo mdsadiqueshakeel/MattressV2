@@ -1,12 +1,19 @@
 import { useState } from 'react';
-import { Link, Navigate, useLocation, useNavigate } from 'react-router-dom';
+import { Link, Navigate, useLocation, useNavigate, useSearchParams } from 'react-router-dom';
 import { useAuth } from '../context/AuthContext.jsx';
+import { useCart } from '../context/CartContext.jsx';
 import { buildApiUrl, getHomeRouteForRole } from '../lib/auth.js';
+
+function isSafeInternalPath(path) {
+  return typeof path === 'string' && path.startsWith('/') && !path.startsWith('//');
+}
 
 export default function AuthPage() {
   const navigate = useNavigate();
   const location = useLocation();
+  const [searchParams] = useSearchParams();
   const { isAuthenticated, isLoading, role, loginWithSession } = useAuth();
+  const { itemCount, isGuestCart } = useCart();
   const [mode, setMode] = useState('login');
   const [fullName, setFullName] = useState('');
   const [email, setEmail] = useState('');
@@ -15,13 +22,16 @@ export default function AuthPage() {
   const [submitting, setSubmitting] = useState(false);
   const [error, setError] = useState('');
 
+  const nextParam = searchParams.get('next');
+  const safeNext = isSafeInternalPath(nextParam) ? nextParam : null;
+
   if (!isLoading && isAuthenticated) {
-    return <Navigate to={getHomeRouteForRole(role)} replace />;
+    return <Navigate to={safeNext || getHomeRouteForRole(role)} replace />;
   }
 
   function redirectAfterLogin(nextRole) {
-    const requestedPath = location.state?.from?.pathname;
-    if (requestedPath && requestedPath !== '/auth') {
+    const requestedPath = safeNext || location.state?.from?.pathname;
+    if (requestedPath && requestedPath !== '/auth' && requestedPath !== '/login') {
       // Only send users to requested admin/delivery paths if their role permits it.
       if (requestedPath.startsWith('/admin') && nextRole !== 'admin') {
         navigate(getHomeRouteForRole(nextRole), { replace: true });
@@ -90,6 +100,13 @@ export default function AuthPage() {
       </p>
 
       <div className="auth-card">
+        {isGuestCart && itemCount > 0 && (
+          <div className="cart-guest-note" style={{ marginBottom: 12 }}>
+            You have <strong>{itemCount}</strong>{' '}
+            {itemCount === 1 ? 'item' : 'items'} in your cart — they will be
+            merged automatically after you sign in.
+          </div>
+        )}
         <div className="role-pills" role="tablist" aria-label="Auth mode">
           <button
             type="button"

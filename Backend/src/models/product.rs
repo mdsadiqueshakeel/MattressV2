@@ -4,7 +4,7 @@ use serde_json::Value;
 use sqlx::FromRow;
 use uuid::Uuid;
 
-#[derive(Debug, Clone, Serialize, FromRow)]
+#[derive(Debug, Clone, Serialize, Deserialize, FromRow)]
 pub struct ProductImage {
     pub id: Uuid,
     pub product_id: Uuid,
@@ -31,6 +31,7 @@ pub struct Product {
     pub currency: String,
     pub specifications: Value,
     pub is_active: bool,
+    pub is_featured: bool,
     pub is_deleted: bool,
     pub stock_quantity: i32,
     pub created_at: DateTime<Utc>,
@@ -51,6 +52,7 @@ pub struct ProductListQuery {
     pub search: Option<String>,
     pub category: Option<String>,
     pub is_active: Option<bool>,
+    pub is_featured: Option<bool>,
     pub include_deleted: Option<bool>,
 }
 
@@ -66,6 +68,7 @@ pub struct CreateProductRequest {
     pub currency: Option<String>,
     pub specifications: Option<Value>,
     pub is_active: Option<bool>,
+    pub is_featured: Option<bool>,
     pub stock_quantity: Option<i32>,
 }
 
@@ -83,7 +86,13 @@ pub struct UpdateProductRequest {
     pub currency: Option<String>,
     pub specifications: Option<Value>,
     pub is_active: Option<bool>,
+    pub is_featured: Option<bool>,
     pub stock_quantity: Option<i32>,
+}
+
+#[derive(Debug, Deserialize)]
+pub struct ToggleFeaturedRequest {
+    pub is_featured: bool,
 }
 
 #[derive(Debug, Deserialize)]

@@ -81,6 +81,7 @@ async fn setup_harness() -> Option<TestHarness> {
         config,
         http_client: reqwest::Client::new(),
         media: Arc::new(MediaService::new(media_cfg, storage)),
+        catalog_cache: Arc::new(mattress_backend::services::cache::CatalogCache::default()),
     };
 
     let app = routes::build_router(state);

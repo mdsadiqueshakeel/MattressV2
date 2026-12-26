@@ -1,11 +1,13 @@
 mod addresses;
 mod admin;
 mod auth;
+mod cart;
 mod customizer;
 mod delivery;
 mod health;
 mod mattresses;
 mod orders;
+mod products;
 
 use axum::{
     http::{header, HeaderValue, Method},
@@ -30,6 +32,8 @@ pub fn build_router(state: AppState) -> Router {
         .nest("/addresses", addresses::router(state.clone()))
         .nest("/mattresses", mattresses::router())
         .nest("/customizer", customizer::router())
+        .nest("/products", products::router())
+        .nest("/cart", cart::router(state.clone()))
         .nest("/orders", orders::router(state.clone()))
         .nest("/admin", admin::router(state.clone()))
         .nest("/delivery", delivery::router(state.clone()));

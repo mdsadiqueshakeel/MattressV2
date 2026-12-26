@@ -12,7 +12,9 @@ import AuthPage from './pages/AuthPage.jsx';
 const ProductPage = lazy(() => import('./pages/ProductPage.jsx'));
 const ProductDetailPage = lazy(() => import('./pages/ProductDetailPage.jsx'));
 const CustomizerPage = lazy(() => import('./pages/CustomizerPage.jsx'));
+const CartPage = lazy(() => import('./pages/CartPage.jsx'));
 const CheckoutPage = lazy(() => import('./pages/CheckoutPage.jsx'));
+const OrderHistoryPage = lazy(() => import('./pages/OrderHistoryPage.jsx'));
 const OrderDetailPage = lazy(() => import('./pages/OrderDetailPage.jsx'));
 const ProfilePage = lazy(() => import('./pages/ProfilePage.jsx'));
 const AddressesPage = lazy(() => import('./pages/AddressesPage.jsx'));
@@ -72,8 +74,8 @@ export default function App() {
           <Route path="/product" element={<ProductPage />} />
           <Route path="/product/:id" element={<ProductDetailPage />} />
           <Route path="/customizer" element={<CustomizerPage />} />
+          <Route path="/cart" element={<CartPage />} />
           <Route path="/checkout" element={<CheckoutPage />} />
-          <Route path="/cart" element={<Navigate to="/checkout" replace />} />
 
           {/* Unified Auth & Recovery (aliases preserve all requested URLs) */}
           <Route path="/auth" element={<AuthPage />} />
@@ -97,7 +99,15 @@ export default function App() {
             }
           />
           <Route path="/account" element={<Navigate to="/profile" replace />} />
-          <Route path="/order-history" element={<Navigate to="/profile" replace />} />
+          <Route
+            path="/order-history"
+            element={
+              <ProtectedRoute>
+                <OrderHistoryPage />
+              </ProtectedRoute>
+            }
+          />
+          <Route path="/orders" element={<Navigate to="/order-history" replace />} />
           <Route
             path="/addresses"
             element={

@@ -1,4 +1,5 @@
 pub mod address;
+pub mod cart;
 pub mod customizer;
 pub mod fabric;
 pub mod foam;

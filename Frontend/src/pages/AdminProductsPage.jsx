@@ -45,6 +45,7 @@ const EMPTY_FORM = {
   discounted_price: '',
   stock_quantity: '0',
   is_active: true,
+  is_featured: false,
   specs: [],
 };
 
@@ -78,6 +79,8 @@ export default function AdminProductsPage() {
   const [search, setSearch] = useState('');
   const [categoryFilter, setCategoryFilter] = useState('');
   const [statusFilter, setStatusFilter] = useState('');
+  const [featuredFilter, setFeaturedFilter] = useState('');
+  const [featuringId, setFeaturingId] = useState(null);
 
   const [formOpen, setFormOpen] = useState(false);
   const [editing, setEditing] = useState(null);
@@ -117,6 +120,7 @@ export default function AdminProductsPage() {
             search: search || undefined,
             category: categoryFilter.trim() || undefined,
             is_active: statusFilter === '' ? undefined : statusFilter === 'active',
+            is_featured: featuredFilter === '' ? undefined : featuredFilter === 'featured',
           },
           { ...apiOpts, signal }
         );
@@ -129,7 +133,7 @@ export default function AdminProductsPage() {
         if (!signal?.aborted) setLoading(false);
       }
     },
-    [apiOpts, page, search, categoryFilter, statusFilter]
+    [apiOpts, page, search, categoryFilter, statusFilter, featuredFilter]
   );
 
   useEffect(() => {
@@ -158,6 +162,7 @@ export default function AdminProductsPage() {
       discounted_price: paiseToRupeesInput(product.discounted_price_minor),
       stock_quantity: String(product.stock_quantity ?? 0),
       is_active: Boolean(product.is_active),
+      is_featured: Boolean(product.is_featured),
       specs: specsToArray(product.specifications),
     });
     setFormErrors({});
@@ -213,6 +218,7 @@ export default function AdminProductsPage() {
         discounted_price_minor: parsed.discMinor !== null ? parsed.discMinor : undefined,
         stock_quantity: parsed.stock,
         is_active: form.is_active,
+        is_featured: form.is_featured,
         specifications: arrayToSpecs(form.specs),
       };
 
@@ -231,6 +237,27 @@ export default function AdminProductsPage() {
       toast.error(err.message || 'Could not save product.');
     } finally {
       setSaving(false);
+    }
+  }
+
+  async function handleToggleFeatured(product) {
+    setFeaturingId(product.id);
+    try {
+      const nextValue = !product.is_featured;
+      const updated = await productService.toggleFeatured(product.id, nextValue, apiOpts);
+      setData((prev) => ({
+        ...prev,
+        items: prev.items.map((p) => (p.id === product.id ? updated : p)),
+      }));
+      toast.success(
+        nextValue
+          ? `"${product.name}" is now Featured on Home.`
+          : `"${product.name}" removed from Featured.`
+      );
+    } catch (err) {
+      toast.error(err.message || 'Could not update featured status.');
+    } finally {
+      setFeaturingId(null);
     }
   }
 
@@ -359,6 +386,19 @@ export default function AdminProductsPage() {
             <option value="inactive">Inactive</option>
           </select>
 
+          <select
+            className="adm-select"
+            value={featuredFilter}
+            onChange={(e) => {
+              setPage(1);
+              setFeaturedFilter(e.target.value);
+            }}
+          >
+            <option value="">All Featured</option>
+            <option value="featured">Featured Only</option>
+            <option value="standard">Not Featured</option>
+          </select>
+
           <button
             type="button"
             className="adm-btn adm-btn-secondary adm-btn-sm"
@@ -416,7 +456,12 @@ export default function AdminProductsPage() {
                             </div>
                           )}
                           <div>
-                            <div className="adm-cell-primary">{product.name}</div>
+                            <div className="adm-cell-primary" style={{ display: 'flex', alignItems: 'center', gap: 6, flexWrap: 'wrap' }}>
+                              <span>{product.name}</span>
+                              {product.is_featured && (
+                                <StatusBadge status="featured" tone="accent" label="Featured" />
+                              )}
+                            </div>
                             <span className="adm-cell-sub">{product.slug}</span>
                           </div>
                         </div>
@@ -444,6 +489,26 @@ export default function AdminProductsPage() {
                       <td className="adm-cell-num">{formatDate(product.created_at)}</td>
                       <td>
                         <div className="adm-row-actions">
+                          <button
+                            type="button"
+                            className={`adm-btn adm-btn-sm ${
+                              product.is_featured ? 'adm-btn-primary' : 'adm-btn-secondary'
+                            }`}
+                            disabled={featuringId === product.id}
+                            title={
+                              product.is_featured
+                                ? 'Remove from Featured'
+                                : 'Mark as Featured on Home'
+                            }
+                            onClick={() => handleToggleFeatured(product)}
+                            style={{ display: 'inline-flex', alignItems: 'center', gap: 4 }}
+                          >
+                            <Star
+                              size={13}
+                              fill={product.is_featured ? 'currentColor' : 'none'}
+                            />
+                            <span>{product.is_featured ? 'Unfeature' : 'Feature'}</span>
+                          </button>
                           <button
                             type="button"
                             className="adm-icon-btn"
@@ -705,6 +770,15 @@ export default function AdminProductsPage() {
               onChange={(e) => setForm((prev) => ({ ...prev, is_active: e.target.checked }))}
             />
             <span>Active (visible in catalog)</span>
+          </label>
+
+          <label className="checkbox-row">
+            <input
+              type="checkbox"
+              checked={form.is_featured}
+              onChange={(e) => setForm((prev) => ({ ...prev, is_featured: e.target.checked }))}
+            />
+            <span>Featured (highlight on Home page)</span>
           </label>
         </form>
       </Modal>
