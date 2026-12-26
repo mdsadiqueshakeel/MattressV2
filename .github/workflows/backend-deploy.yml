@@ -1,0 +1,34 @@
+name: Backend CI/CD
+
+on:
+  push:
+    branches: [main]
+    paths:
+      - "Backend/**"
+      - "deploy/**"
+      - ".github/workflows/backend-deploy.yml"
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: mattress-backend-production
+  cancel-in-progress: false
+
+jobs:
+  deploy:
+    name: Build and deploy Rust API
+    runs-on: [self-hosted, linux, x64, mattress-ec2]
+    timeout-minutes: 30
+    if: github.ref == 'refs/heads/main'
+    steps:
+      - name: Check out source
+        uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+
+      - name: Build and deploy on EC2
+        env:
+          GITHUB_SHA: ${{ github.sha }}
+        run: bash deploy/backend-ec2.sh
