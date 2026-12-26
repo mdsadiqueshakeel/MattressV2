@@ -60,6 +60,8 @@ INSERT INTO studio_policy(version,enabled,rules) VALUES ('test-only',true,
   ],
   "finishes": [
     {"name":"Pillow stitch","quilt":"tufted","piping":true,"charge_minor":25000},
+    {"name":"Wave","quilt":"wave","piping":true,"charge_minor":25000},
+    {"name":"Channel","quilt":"channel","piping":true,"charge_minor":25000},
     {
       "name": "Diamond quilt",
       "quilt": "diamond",
