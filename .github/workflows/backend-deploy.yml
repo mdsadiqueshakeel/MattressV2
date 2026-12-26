@@ -29,6 +29,4 @@ jobs:
           persist-credentials: false
 
       - name: Build and deploy on EC2
-        env:
-          GITHUB_SHA: ${{ github.sha }}
         run: bash deploy/backend-ec2.sh
