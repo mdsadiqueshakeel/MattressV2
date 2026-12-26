@@ -30,11 +30,13 @@ pub async fn init_pool(db_uri: &str, max_connections: u32) -> Result<PgPool, DbI
     let mut last_err = None;
 
     for attempt in 1..=max_attempts {
+        let min_conns = max_connections.min(2);
         let pool_result = PgPoolOptions::new()
             .max_connections(max_connections)
-            .min_connections(0)
+            .min_connections(min_conns)
+            .test_before_acquire(false)
             .acquire_timeout(Duration::from_secs(30))
-            .idle_timeout(Duration::from_secs(300))
+            .idle_timeout(Duration::from_secs(600))
             .max_lifetime(Duration::from_secs(1800))
             .connect_with(connect_options.clone())
             .await;
@@ -59,7 +61,9 @@ pub async fn init_pool(db_uri: &str, max_connections: u32) -> Result<PgPool, DbI
         }
     }
 
-    Err(DbInitError::Connect(last_err.expect("last_err is set after failed attempts")))
+    Err(DbInitError::Connect(
+        last_err.expect("last_err is set after failed attempts"),
+    ))
 }
 
 /// Runs embedded SQL migrations from `Backend/migrations/`.

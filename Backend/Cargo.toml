@@ -2,13 +2,23 @@
 name = "mattress-backend"
 version = "0.1.0"
 edition = "2021"
+default-run = "mattress-backend"
 description = "Lightweight Rust API backend for DIY Mattress e-commerce & 3D customizer"
+
+[lib]
+name = "mattress_backend"
+path = "src/lib.rs"
+
+[[bin]]
+name = "mattress-backend"
+path = "src/main.rs"
 
 [dependencies]
 # Web framework & async runtime
-axum = "0.8"
+axum = { version = "0.8", features = ["multipart"] }
 tokio = { version = "1", features = ["full"] }
-tower-http = { version = "0.6", features = ["cors", "trace", "compression-gzip"] }
+tower-http = { version = "0.6", features = ["cors", "trace", "compression-gzip", "fs"] }
+async-trait = "0.1"
 
 # PostgreSQL (pure Rust, async, TLS via rustls)
 # Uses runtime query()/query_as() so builds do not require a live DB connection.
@@ -28,6 +38,10 @@ serde = { version = "1", features = ["derive"] }
 serde_json = "1"
 uuid = { version = "1", features = ["v4", "serde"] }
 chrono = { version = "0.4", features = ["serde"] }
+
+# Image decoding, resizing, and WebP lossy compression
+image = { version = "0.25", default-features = false, features = ["jpeg", "png", "webp"] }
+webp = "0.3"
 
 # Auth, email & security
 argon2 = { version = "0.5", features = ["std"] }
@@ -51,6 +65,10 @@ dotenvy = "0.15"
 thiserror = "2"
 tracing = "0.1"
 tracing-subscriber = { version = "0.3", features = ["env-filter"] }
+
+[dev-dependencies]
+tower = { version = "0.5", features = ["util"] }
+http-body-util = "0.1"
 
 [profile.release]
 opt-level = 3

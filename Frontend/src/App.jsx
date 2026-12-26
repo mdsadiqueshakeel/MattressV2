@@ -1,6 +1,7 @@
 import { Suspense, lazy } from 'react';
 import { Navigate, Route, Routes } from 'react-router-dom';
 import Layout from './components/Layout.jsx';
+import AdminLayout from './components/AdminLayout.jsx';
 import ProtectedRoute from './components/ProtectedRoute.jsx';
 import { ROLES } from './lib/auth.js';
 
@@ -20,8 +21,11 @@ const CompleteProfilePage = lazy(() => import('./pages/CompleteProfilePage.jsx')
 const ForgotPasswordPage = lazy(() => import('./pages/ForgotPasswordPage.jsx'));
 const ResetPasswordPage = lazy(() => import('./pages/ResetPasswordPage.jsx'));
 const AdminDashboardPage = lazy(() => import('./pages/AdminDashboardPage.jsx'));
-const AdminCatalogPage = lazy(() => import('./pages/AdminCatalogPage.jsx'));
+const AdminProductsPage = lazy(() => import('./pages/AdminProductsPage.jsx'));
+const AdminFoamPage = lazy(() => import('./pages/AdminFoamPage.jsx'));
+const AdminFabricPage = lazy(() => import('./pages/AdminFabricPage.jsx'));
 const AdminOrdersPage = lazy(() => import('./pages/AdminOrdersPage.jsx'));
+const AdminDeliveryPartnersPage = lazy(() => import('./pages/AdminDeliveryPartnersPage.jsx'));
 const DeliveryPartnerPage = lazy(() => import('./pages/DeliveryPartnerPage.jsx'));
 
 function RouteLoader() {
@@ -37,6 +41,30 @@ export default function App() {
   return (
     <Suspense fallback={<RouteLoader />}>
       <Routes>
+        {/* Dedicated Admin Panel Shell (Sidebar only, no storefront nav) */}
+        <Route
+          path="/admin"
+          element={
+            <ProtectedRoute allowedRoles={[ROLES.ADMIN]}>
+              <AdminLayout />
+            </ProtectedRoute>
+          }
+        >
+          <Route index element={<AdminDashboardPage />} />
+          <Route path="catalog" element={<Navigate to="/admin/products" replace />} />
+          <Route path="products" element={<AdminProductsPage />} />
+          <Route path="products/new" element={<AdminProductsPage />} />
+          <Route path="products/:id" element={<AdminProductsPage />} />
+          <Route path="foam" element={<AdminFoamPage />} />
+          <Route path="fabric" element={<AdminFabricPage />} />
+          <Route path="fabrics" element={<Navigate to="/admin/fabric" replace />} />
+          <Route path="orders" element={<AdminOrdersPage />} />
+          <Route path="orders/:id" element={<AdminOrdersPage />} />
+          <Route path="delivery-partners" element={<AdminDeliveryPartnersPage />} />
+          <Route path="*" element={<Navigate to="/admin" replace />} />
+        </Route>
+
+        {/* Storefront & User Shell */}
         <Route element={<Layout />}>
           {/* Storefront */}
           <Route index element={<HomePage />} />
@@ -83,80 +111,6 @@ export default function App() {
             element={
               <ProtectedRoute>
                 <OrderDetailPage />
-              </ProtectedRoute>
-            }
-          />
-
-          {/* Admin RBAC Pages (admin only) */}
-          <Route
-            path="/admin"
-            element={
-              <ProtectedRoute allowedRoles={[ROLES.ADMIN]}>
-                <AdminDashboardPage />
-              </ProtectedRoute>
-            }
-          />
-          <Route
-            path="/admin/catalog"
-            element={
-              <ProtectedRoute allowedRoles={[ROLES.ADMIN]}>
-                <AdminCatalogPage />
-              </ProtectedRoute>
-            }
-          />
-          <Route
-            path="/admin/products"
-            element={
-              <ProtectedRoute allowedRoles={[ROLES.ADMIN]}>
-                <AdminCatalogPage defaultTab="products" />
-              </ProtectedRoute>
-            }
-          />
-          <Route
-            path="/admin/products/new"
-            element={
-              <ProtectedRoute allowedRoles={[ROLES.ADMIN]}>
-                <AdminCatalogPage defaultTab="products" />
-              </ProtectedRoute>
-            }
-          />
-          <Route
-            path="/admin/products/:id"
-            element={
-              <ProtectedRoute allowedRoles={[ROLES.ADMIN]}>
-                <AdminCatalogPage defaultTab="products" />
-              </ProtectedRoute>
-            }
-          />
-          <Route
-            path="/admin/fabric"
-            element={
-              <ProtectedRoute allowedRoles={[ROLES.ADMIN]}>
-                <AdminCatalogPage defaultTab="fabric" />
-              </ProtectedRoute>
-            }
-          />
-          <Route
-            path="/admin/foam"
-            element={
-              <ProtectedRoute allowedRoles={[ROLES.ADMIN]}>
-                <AdminCatalogPage defaultTab="foam" />
-              </ProtectedRoute>
-            }
-          />
-          <Route
-            path="/admin/orders"
-            element={
-              <ProtectedRoute allowedRoles={[ROLES.ADMIN]}>
-                <AdminOrdersPage />
-              </ProtectedRoute>
-            }
-          />
-          <Route
-            path="/admin/orders/:id"
-            element={
-              <ProtectedRoute allowedRoles={[ROLES.ADMIN]}>
-                <AdminOrdersPage />
               </ProtectedRoute>
             }
           />

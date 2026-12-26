@@ -1,81 +1,183 @@
-import { useEffect, useState } from 'react';
+import { useCallback, useEffect, useState } from 'react';
 import { Link } from 'react-router-dom';
-import { useAuth } from '../context/AuthContext.jsx';
-import { authFetch, getRoleLabel } from '../lib/auth.js';
-
-const adminModules = [
-  {
-    index: 'Catalog',
-    title: 'Products',
-    to: '/admin/catalog?tab=products',
-    desc: 'List, add, and edit mattress products and sizes.',
-  },
-  {
-    index: 'Materials',
-    title: 'Fabric & Foam',
-    to: '/admin/catalog?tab=fabric',
-    desc: 'Manage cover fabrics, comfort foam, and support core layers.',
-  },
-  {
-    index: 'Fulfillment',
-    title: 'Orders',
-    to: '/admin/orders',
-    desc: 'Track orders, inspect details, and assign deliveries.',
-  },
-];
+import {
+  Clock,
+  Eye,
+  IndianRupee,
+  Info,
+  Layers,
+  Package,
+  RefreshCw,
+  ShoppingBag,
+  SwatchBook,
+} from 'lucide-react';
+import { dashboardService } from '../services/admin/dashboardService.js';
+import {
+  AdminPageHeader,
+  EmptyState,
+  ErrorBanner,
+  StatusBadge,
+  TableSkeleton,
+  useAdminApiOpts,
+} from '../components/admin/AdminUI.jsx';
+import { formatCount, formatDateTime, formatINR } from '../lib/format.js';
 
 export default function AdminDashboardPage() {
-  const { user, role, accessToken, logout } = useAuth();
-  const [checkState, setCheckState] = useState('verifying');
+  const apiOpts = useAdminApiOpts();
+  const [stats, setStats] = useState(null);
+  const [loading, setLoading] = useState(true);
+  const [error, setError] = useState('');
+
+  const loadDashboard = useCallback(
+    async (signal) => {
+      setLoading(true);
+      setError('');
+      try {
+        const data = await dashboardService.getStats({ ...apiOpts, signal });
+        setStats(data);
+      } catch (err) {
+        if (err?.name !== 'AbortError') {
+          setError(err.message || 'Failed to load dashboard statistics.');
+        }
+      } finally {
+        if (!signal?.aborted) setLoading(false);
+      }
+    },
+    [apiOpts]
+  );
 
   useEffect(() => {
-    let cancelled = false;
+    const controller = new AbortController();
+    loadDashboard(controller.signal);
+    return () => controller.abort();
+  }, [loadDashboard]);
 
-    async function verifyAdminAccess() {
-      try {
-        const res = await authFetch('/api/v1/admin/me', {}, accessToken);
-        if (cancelled) return;
-        if (res.status === 401) {
-          logout();
-          return;
-        }
-        setCheckState(res.ok ? 'verified' : 'denied');
-      } catch {
-        if (!cancelled) setCheckState('offline');
-      }
-    }
-
-    verifyAdminAccess();
-    return () => {
-      cancelled = true;
-    };
-  }, [accessToken, logout]);
+  const kpis = [
+    { label: 'Total Orders', value: stats ? formatCount(stats.total_orders) : null, icon: ShoppingBag },
+    { label: 'Total Products', value: stats ? formatCount(stats.total_products) : null, icon: Package },
+    { label: 'Total Foam Materials', value: stats ? formatCount(stats.total_foam_materials) : null, icon: Layers },
+    { label: 'Total Fabrics', value: stats ? formatCount(stats.total_fabrics) : null, icon: SwatchBook },
+    {
+      label: 'Total Amount Collected',
+      value: stats ? formatINR(stats.total_amount_collected) : null,
+      icon: IndianRupee,
+    },
+    {
+      label: 'Total Amount Pending',
+      value: stats ? formatINR(stats.total_amount_pending) : null,
+      icon: Clock,
+    },
+  ];
 
   return (
-    <section className="page-hero">
-      <span className="eyebrow">Admin RBAC · {getRoleLabel(role)}</span>
-      <h1 className="big-headline">Admin Dashboard</h1>
-      <p className="subtitle">
-        Signed in as <strong>{user?.full_name || user?.email}</strong>. Manage
-        mattress products, fabric, foam, and customer orders.
-      </p>
+    <>
+      <AdminPageHeader
+        title="Dashboard"
+        subtitle="Live operational overview aggregated directly from PostgreSQL."
+        actions={
+          <button
+            type="button"
+            className="adm-btn adm-btn-secondary"
+            disabled={loading}
+            onClick={() => loadDashboard()}
+          >
+            <RefreshCw size={15} /> Refresh
+          </button>
+        }
+      />
 
-      <div className={`status-pill status-${checkState}`}>
-        {checkState === 'verifying' && 'Verifying admin permission with backend...'}
-        {checkState === 'verified' && 'Backend RBAC verified: admin access granted'}
-        {checkState === 'denied' && 'Backend denied admin access for this token'}
-        {checkState === 'offline' && 'Could not reach backend to re-verify permission'}
+      <ErrorBanner message={error} onRetry={() => loadDashboard()} />
+
+      <div className="adm-kpi-grid">
+        {kpis.map((kpi) => {
+          const Icon = kpi.icon;
+          return (
+            <div key={kpi.label} className="adm-kpi-card">
+              <div className="adm-kpi-top">
+                <span className="adm-kpi-label">{kpi.label}</span>
+                <span className="adm-kpi-icon" aria-hidden="true">
+                  <Icon size={17} />
+                </span>
+              </div>
+              {loading && !stats ? (
+                <div className="adm-skeleton" style={{ height: 30, width: '58%' }} />
+              ) : (
+                <div className="adm-kpi-value">{kpi.value ?? '—'}</div>
+              )}
+            </div>
+          );
+        })}
       </div>
 
-      <div className="card-grid">
-        {adminModules.map((mod) => (
-          <Link key={mod.title} to={mod.to} className="nav-card">
-            <span className="nav-card-index">{mod.index}</span>
-            <span className="nav-card-title">{mod.title}</span>
-            <span className="nav-card-desc">{mod.desc}</span>
+      {stats?.accounting_note && (
+        <div className="adm-note-bar">
+          <Info size={16} style={{ flexShrink: 0 }} />
+          <span>{stats.accounting_note}</span>
+        </div>
+      )}
+
+      <div className="adm-panel">
+        <div className="adm-panel-header">
+          <h2 className="adm-panel-title">Recent Orders</h2>
+          <Link to="/admin/orders" className="adm-btn adm-btn-secondary adm-btn-sm">
+            View All Orders
           </Link>
-        ))}
+        </div>
+
+        {loading && !stats ? (
+          <TableSkeleton rows={5} cols={7} />
+        ) : !stats?.recent_orders?.length ? (
+          <EmptyState
+            icon={ShoppingBag}
+            title="No orders yet"
+            description="Orders placed by customers will appear here automatically."
+          />
+        ) : (
+          <div className="adm-table-wrap">
+            <table className="adm-table">
+              <thead>
+                <tr>
+                  <th>Order ID</th>
+                  <th>Customer</th>
+                  <th>Date</th>
+                  <th>Total</th>
+                  <th>Payment</th>
+                  <th>Delivery</th>
+                  <th>Action</th>
+                </tr>
+              </thead>
+              <tbody>
+                {stats.recent_orders.map((order) => (
+                  <tr key={order.id}>
+                    <td>
+                      <span className="adm-cell-primary">{order.order_number}</span>
+                    </td>
+                    <td>{order.customer_name}</td>
+                    <td className="adm-cell-num">{formatDateTime(order.date)}</td>
+                    <td className="adm-cell-num adm-cell-primary">
+                      {formatINR(order.total_amount_minor)}
+                    </td>
+                    <td>
+                      <StatusBadge status={order.payment_status} />
+                    </td>
+                    <td>
+                      <StatusBadge status={order.delivery_status} />
+                    </td>
+                    <td>
+                      <Link
+                        to={`/admin/orders/${order.id}`}
+                        className="adm-btn adm-btn-secondary adm-btn-sm"
+                      >
+                        <Eye size={14} /> View
+                      </Link>
+                    </td>
+                  </tr>
+                ))}
+              </tbody>
+            </table>
+          </div>
+        )}
       </div>
-    </section>
+    </>
   );
 }

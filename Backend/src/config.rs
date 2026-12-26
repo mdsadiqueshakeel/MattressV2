@@ -1,5 +1,6 @@
 use std::env;
 use std::net::SocketAddr;
+use std::path::PathBuf;
 
 use thiserror::Error;
 
@@ -22,6 +23,44 @@ pub struct SmtpConfig {
 }
 
 #[derive(Debug, Clone)]
+pub struct MediaConfig {
+    /// Local filesystem root directory for uploaded media (e.g. `uploads`).
+    pub upload_dir: PathBuf,
+    /// Public URL prefix exposed by the static media route (e.g. `/media` or `https://api.diymattress.in/media`).
+    pub base_url: String,
+    /// Maximum raw upload request payload size in bytes (independent of output cap).
+    pub max_upload_bytes: usize,
+    /// Strict exclusive upper bound for final WebP size in bytes (must be `< 10_000_000`).
+    pub max_output_bytes: usize,
+    /// Preferred target output size in bytes when quality permits (default 1 MiB).
+    pub target_output_bytes: usize,
+    /// Starting WebP lossy compression quality (10..=100).
+    pub webp_initial_quality: f32,
+    /// Maximum allowed input image width or height (anti decompression bomb).
+    pub max_input_dimension: u32,
+    /// Maximum allowed input pixel count (width * height).
+    pub max_input_pixels: u64,
+    /// Maximum width/height applied on initial optimization pass (aspect ratio preserved).
+    pub max_output_dimension: u32,
+}
+
+impl Default for MediaConfig {
+    fn default() -> Self {
+        Self {
+            upload_dir: PathBuf::from("uploads"),
+            base_url: "/media".to_string(),
+            max_upload_bytes: 20 * 1024 * 1024, // 20 MiB raw input cap
+            max_output_bytes: 10 * 1000 * 1000, // strictly < 10 MB (decimal & binary safe)
+            target_output_bytes: 1024 * 1024,   // 1 MiB target
+            webp_initial_quality: 82.0,
+            max_input_dimension: 12_000,
+            max_input_pixels: 64_000_000,
+            max_output_dimension: 2048,
+        }
+    }
+}
+
+#[derive(Debug, Clone)]
 pub struct AppConfig {
     pub host: String,
     pub port: u16,
@@ -34,6 +73,7 @@ pub struct AppConfig {
     pub oauth_frontend_url: String,
     pub google_oauth: Option<GoogleOAuthConfig>,
     pub smtp: Option<SmtpConfig>,
+    pub media: MediaConfig,
 }
 
 #[derive(Debug, Error)]
@@ -76,7 +116,10 @@ impl AppConfig {
         };
 
         let run_migrations = match env::var("RUN_MIGRATIONS") {
-            Ok(val) => matches!(val.trim().to_ascii_lowercase().as_str(), "1" | "true" | "yes"),
+            Ok(val) => matches!(
+                val.trim().to_ascii_lowercase().as_str(),
+                "1" | "true" | "yes"
+            ),
             Err(_) => true,
         };
 
@@ -89,8 +132,8 @@ impl AppConfig {
             allowed_origins.push(prod.clone());
         }
 
-        let dev_frontend = env::var("DEV_FRONTEND_URL")
-            .unwrap_or_else(|_| "http://localhost:5173".to_string());
+        let dev_frontend =
+            env::var("DEV_FRONTEND_URL").unwrap_or_else(|_| "http://localhost:5173".to_string());
         let dev_trimmed = dev_frontend.trim().trim_end_matches('/').to_string();
         if !dev_trimmed.is_empty() && !allowed_origins.contains(&dev_trimmed) {
             allowed_origins.push(dev_trimmed.clone());
@@ -109,7 +152,8 @@ impl AppConfig {
             })
             .unwrap_or_else(|| "http://localhost:5173".to_string());
 
-        let jwt_secret = env::var("JWT_SECRET").map_err(|_| ConfigError::MissingVar("JWT_SECRET"))?;
+        let jwt_secret =
+            env::var("JWT_SECRET").map_err(|_| ConfigError::MissingVar("JWT_SECRET"))?;
         if jwt_secret.trim().len() < 32 {
             return Err(ConfigError::InvalidVar {
                 var: "JWT_SECRET",
@@ -155,8 +199,6 @@ impl AppConfig {
 
         let smtp = match optional_non_empty("SMTP_APP_PASSWORD") {
             Some(raw_app_password) => {
-                // Google displays 16-char App Passwords in groups with spaces (e.g. "abcd efgh ...").
-                // Strip quotes and all whitespace so SMTP auth receives the exact continuous secret.
                 let app_password: String = raw_app_password
                     .trim_matches(|c| c == '"' || c == '\'')
                     .chars()
@@ -175,10 +217,13 @@ impl AppConfig {
                     .unwrap_or_else(|| "smtp.gmail.com".to_string());
 
                 let smtp_port = match env::var("SMTP_PORT") {
-                    Ok(val) => val.trim().parse::<u16>().map_err(|_| ConfigError::InvalidVar {
-                        var: "SMTP_PORT",
-                        value: val,
-                    })?,
+                    Ok(val) => val
+                        .trim()
+                        .parse::<u16>()
+                        .map_err(|_| ConfigError::InvalidVar {
+                            var: "SMTP_PORT",
+                            value: val,
+                        })?,
                     Err(_) => 587,
                 };
 
@@ -194,10 +239,13 @@ impl AppConfig {
 
                 let reset_expires_minutes = match env::var("PASSWORD_RESET_EXPIRES_MINUTES") {
                     Ok(val) => {
-                        let parsed = val.trim().parse::<u64>().map_err(|_| ConfigError::InvalidVar {
-                            var: "PASSWORD_RESET_EXPIRES_MINUTES",
-                            value: val.clone(),
-                        })?;
+                        let parsed =
+                            val.trim()
+                                .parse::<u64>()
+                                .map_err(|_| ConfigError::InvalidVar {
+                                    var: "PASSWORD_RESET_EXPIRES_MINUTES",
+                                    value: val.clone(),
+                                })?;
                         if !(5..=120).contains(&parsed) {
                             return Err(ConfigError::InvalidVar {
                                 var: "PASSWORD_RESET_EXPIRES_MINUTES",
@@ -222,6 +270,66 @@ impl AppConfig {
             None => None,
         };
 
+        let mut media = MediaConfig::default();
+        if let Some(dir) = optional_non_empty("MEDIA_UPLOAD_DIR") {
+            media.upload_dir = PathBuf::from(dir);
+        }
+        if let Some(base) = optional_non_empty("MEDIA_BASE_URL") {
+            media.base_url = base.trim_end_matches('/').to_string();
+        }
+        if let Some(v) = optional_non_empty("MAX_UPLOAD_BYTES") {
+            let parsed = v.parse::<usize>().map_err(|_| ConfigError::InvalidVar {
+                var: "MAX_UPLOAD_BYTES",
+                value: v,
+            })?;
+            if parsed < 1024 {
+                return Err(ConfigError::InvalidVar {
+                    var: "MAX_UPLOAD_BYTES",
+                    value: "must be at least 1024 bytes".to_string(),
+                });
+            }
+            media.max_upload_bytes = parsed;
+        }
+        if let Some(v) = optional_non_empty("TARGET_OUTPUT_IMAGE_BYTES") {
+            let parsed = v.parse::<usize>().map_err(|_| ConfigError::InvalidVar {
+                var: "TARGET_OUTPUT_IMAGE_BYTES",
+                value: v,
+            })?;
+            if parsed < 10_240 || parsed >= media.max_output_bytes {
+                return Err(ConfigError::InvalidVar {
+                    var: "TARGET_OUTPUT_IMAGE_BYTES",
+                    value: "must be between 10240 and less than 10000000".to_string(),
+                });
+            }
+            media.target_output_bytes = parsed;
+        }
+        if let Some(v) = optional_non_empty("WEBP_INITIAL_QUALITY") {
+            let parsed = v.parse::<f32>().map_err(|_| ConfigError::InvalidVar {
+                var: "WEBP_INITIAL_QUALITY",
+                value: v,
+            })?;
+            if !(10.0..=100.0).contains(&parsed) {
+                return Err(ConfigError::InvalidVar {
+                    var: "WEBP_INITIAL_QUALITY",
+                    value: "must be between 10 and 100".to_string(),
+                });
+            }
+            media.webp_initial_quality = parsed;
+        }
+        if let Some(v) = optional_non_empty("IMAGE_RESIZE_MAX_DIM") {
+            let parsed = v.parse::<u32>().map_err(|_| ConfigError::InvalidVar {
+                var: "IMAGE_RESIZE_MAX_DIM",
+                value: v,
+            })?;
+            if !(256..=8192).contains(&parsed) {
+                return Err(ConfigError::InvalidVar {
+                    var: "IMAGE_RESIZE_MAX_DIM",
+                    value: "must be between 256 and 8192".to_string(),
+                });
+            }
+            media.max_output_dimension = parsed;
+        }
+
         Ok(Self {
             host,
             port,
@@ -234,6 +342,7 @@ impl AppConfig {
             oauth_frontend_url,
             google_oauth,
             smtp,
+            media,
         })
     }
 

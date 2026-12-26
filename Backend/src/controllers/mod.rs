@@ -1,6 +1,13 @@
 pub mod addresses;
+pub mod admin_dashboard;
+pub mod admin_delivery_partners;
+pub mod admin_fabrics;
+pub mod admin_foam;
+pub mod admin_orders;
+pub mod admin_products;
 pub mod auth;
 pub mod customizer;
+pub mod delivery_portal;
 pub mod mattresses;
 pub mod oauth;
 pub mod password_reset;

@@ -232,7 +232,8 @@ pub async fn reset_password(
     tx.commit().await?;
 
     Ok(Json(MessageResponse {
-        message: "Password has been reset successfully. You can now sign in with your new password."
-            .to_string(),
+        message:
+            "Password has been reset successfully. You can now sign in with your new password."
+                .to_string(),
     }))
 }

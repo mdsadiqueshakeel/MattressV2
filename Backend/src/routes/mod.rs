@@ -5,6 +5,7 @@ mod customizer;
 mod delivery;
 mod health;
 mod mattresses;
+mod orders;
 
 use axum::{
     http::{header, HeaderValue, Method},
@@ -14,6 +15,7 @@ use axum::{
 use tower_http::{
     compression::CompressionLayer,
     cors::{AllowOrigin, CorsLayer},
+    services::ServeDir,
     trace::TraceLayer,
 };
 
@@ -21,18 +23,21 @@ use crate::state::AppState;
 
 pub fn build_router(state: AppState) -> Router {
     let cors = build_cors_layer(&state.config.allowed_origins);
+    let media_dir = state.config.media.upload_dir.clone();
 
     let api_v1 = Router::new()
         .nest("/auth", auth::router(state.clone()))
         .nest("/addresses", addresses::router(state.clone()))
         .nest("/mattresses", mattresses::router())
         .nest("/customizer", customizer::router())
+        .nest("/orders", orders::router(state.clone()))
         .nest("/admin", admin::router(state.clone()))
         .nest("/delivery", delivery::router(state.clone()));
 
     Router::new()
         .route("/health", get(health::liveness))
         .route("/health/db", get(health::readiness))
+        .nest_service("/media", ServeDir::new(media_dir))
         .nest("/api/v1", api_v1)
         .layer(CompressionLayer::new())
         .layer(TraceLayer::new_for_http())

@@ -161,7 +161,12 @@ impl PhotonFeature {
             .unwrap_or_default()
             .to_string();
 
-        let state = p.state.as_deref().map(str::trim).unwrap_or_default().to_string();
+        let state = p
+            .state
+            .as_deref()
+            .map(str::trim)
+            .unwrap_or_default()
+            .to_string();
         let pincode = p
             .postcode
             .as_deref()
@@ -257,7 +262,11 @@ struct NominatimResult {
 }
 
 impl NominatimResult {
-    fn into_location(self, fallback_lat: Option<f64>, fallback_lng: Option<f64>) -> Option<GeocodedLocation> {
+    fn into_location(
+        self,
+        fallback_lat: Option<f64>,
+        fallback_lng: Option<f64>,
+    ) -> Option<GeocodedLocation> {
         let latitude = self.lat.parse::<f64>().ok().or(fallback_lat)?;
         let longitude = self.lon.parse::<f64>().ok().or(fallback_lng)?;
         let addr = self.address;
@@ -328,11 +337,16 @@ impl NominatimResult {
             .filter(|s| !s.is_empty())
             .map(str::to_string)
             .unwrap_or_else(|| {
-                [area_locality.as_str(), city.as_str(), state.as_str(), pincode.as_str()]
-                    .into_iter()
-                    .filter(|s| !s.is_empty())
-                    .collect::<Vec<_>>()
-                    .join(", ")
+                [
+                    area_locality.as_str(),
+                    city.as_str(),
+                    state.as_str(),
+                    pincode.as_str(),
+                ]
+                .into_iter()
+                .filter(|s| !s.is_empty())
+                .collect::<Vec<_>>()
+                .join(", ")
             });
 
         Some(GeocodedLocation {
@@ -429,20 +443,21 @@ pub async fn create_address(
 
     let mut tx = state.db.begin().await?;
 
-    let existing_count: i64 = sqlx::query_scalar(
-        "SELECT COUNT(*) FROM addresses WHERE user_id = $1",
-    )
-    .bind(auth_user.id)
-    .fetch_one(&mut *tx)
-    .await?;
+    let existing_count: i64 =
+        sqlx::query_scalar("SELECT COUNT(*) FROM addresses WHERE user_id = $1")
+            .bind(auth_user.id)
+            .fetch_one(&mut *tx)
+            .await?;
 
     let should_be_default = existing_count == 0 || payload.is_default.unwrap_or(false);
 
     if should_be_default {
-        sqlx::query("UPDATE addresses SET is_default = FALSE WHERE user_id = $1 AND is_default = TRUE")
-            .bind(auth_user.id)
-            .execute(&mut *tx)
-            .await?;
+        sqlx::query(
+            "UPDATE addresses SET is_default = FALSE WHERE user_id = $1 AND is_default = TRUE",
+        )
+        .bind(auth_user.id)
+        .execute(&mut *tx)
+        .await?;
     }
 
     let created = sqlx::query_as::<_, Address>(
@@ -569,10 +584,12 @@ pub async fn update_address(
     }
 
     if payload.is_default == Some(true) {
-        sqlx::query("UPDATE addresses SET is_default = FALSE WHERE user_id = $1 AND is_default = TRUE")
-            .bind(auth_user.id)
-            .execute(&mut *tx)
-            .await?;
+        sqlx::query(
+            "UPDATE addresses SET is_default = FALSE WHERE user_id = $1 AND is_default = TRUE",
+        )
+        .bind(auth_user.id)
+        .execute(&mut *tx)
+        .await?;
     }
 
     let updated = sqlx::query_as::<_, Address>(

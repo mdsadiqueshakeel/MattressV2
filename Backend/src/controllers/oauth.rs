@@ -16,9 +16,7 @@ use uuid::Uuid;
 use crate::{
     config::GoogleOAuthConfig,
     error::AppError,
-    models::user::{
-        AuthResponse, CompleteProfileRequest, PublicUserRow, UserResponse, UserRole,
-    },
+    models::user::{AuthResponse, CompleteProfileRequest, PublicUserRow, UserResponse, UserRole},
     state::AppState,
     utils::{
         jwt::{self, TOKEN_USE_OAUTH_ONBOARDING},
@@ -373,12 +371,8 @@ pub async fn google_callback(
 
     // Redirect new OAuth accounts to phone-number onboarding before granting a full session.
     if !user.profile_completed || user.phone.is_none() {
-        let (onboarding_token, expires_in_seconds) = jwt::issue_onboarding_token(
-            user.id,
-            &user.email,
-            user.role,
-            &state.config.jwt_secret,
-        )?;
+        let (onboarding_token, expires_in_seconds) =
+            jwt::issue_onboarding_token(user.id, &user.email, user.role, &state.config.jwt_secret)?;
         let exp_str = expires_in_seconds.to_string();
         return Ok(frontend_fragment_redirect(
             frontend,

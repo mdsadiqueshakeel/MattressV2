@@ -9,7 +9,10 @@ use crate::{controllers::addresses, middleware::auth::require_auth, state::AppSt
 /// Delivery address routes (`/api/v1/addresses/*`) — strictly authenticated.
 pub fn router(state: AppState) -> Router<AppState> {
     Router::new()
-        .route("/", get(addresses::list_addresses).post(addresses::create_address))
+        .route(
+            "/",
+            get(addresses::list_addresses).post(addresses::create_address),
+        )
         .route("/reverse-geocode", get(addresses::reverse_geocode))
         .route("/search", get(addresses::search_places))
         .route(

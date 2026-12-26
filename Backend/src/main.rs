@@ -1,17 +1,14 @@
-mod config;
-mod controllers;
-mod db;
-mod error;
-mod middleware;
-mod models;
-mod routes;
-mod state;
-mod utils;
+use std::sync::Arc;
 
 use tokio::net::TcpListener;
 use tracing_subscriber::{layer::SubscriberExt, util::SubscriberInitExt, EnvFilter};
 
-use crate::{config::AppConfig, state::AppState};
+use mattress_backend::{
+    config::AppConfig,
+    db, routes,
+    services::media::{LocalMediaStorage, MediaService},
+    state::AppState,
+};
 
 #[tokio::main]
 async fn main() -> Result<(), Box<dyn std::error::Error>> {
@@ -46,6 +43,21 @@ async fn main() -> Result<(), Box<dyn std::error::Error>> {
         }
     }
 
+    // Ensure local media subdirectories exist before serving requests.
+    let local_storage = Arc::new(LocalMediaStorage::new(
+        config.media.upload_dir.clone(),
+        config.media.base_url.clone(),
+    ));
+    local_storage.ensure_directories().await?;
+    tracing::info!(
+        upload_dir = %config.media.upload_dir.display(),
+        base_url = %config.media.base_url,
+        max_upload_bytes = config.media.max_upload_bytes,
+        max_output_bytes = config.media.max_output_bytes,
+        "media storage initialized"
+    );
+    let media = Arc::new(MediaService::new(config.media.clone(), local_storage));
+
     tracing::info!(
         max_connections = config.db_max_connections,
         "connecting to PostgreSQL database..."
@@ -67,6 +79,7 @@ async fn main() -> Result<(), Box<dyn std::error::Error>> {
         db: pool.clone(),
         config,
         http_client,
+        media,
     };
 
     let router = routes::build_router(app_state);

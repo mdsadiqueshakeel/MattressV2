@@ -135,9 +135,9 @@ pub async fn create_configuration(
     let mut layers_base_price: i64 = 0;
 
     for id in &payload.layer_ids {
-        let opt = by_id.get(id).ok_or_else(|| {
-            AppError::BadRequest(format!("Unknown or inactive layer_id: {id}"))
-        })?;
+        let opt = by_id
+            .get(id)
+            .ok_or_else(|| AppError::BadRequest(format!("Unknown or inactive layer_id: {id}")))?;
         total_thickness_cm += opt.thickness_cm;
         layers_base_price = layers_base_price
             .checked_add(opt.price_minor)
@@ -161,10 +161,10 @@ pub async fn create_configuration(
         .map(|l| l.currency.clone())
         .unwrap_or_else(|| "INR".to_string());
 
-    let selected_ids_json = serde_json::to_value(&payload.layer_ids)
-        .map_err(|e| AppError::Internal(e.to_string()))?;
-    let snapshot_json = serde_json::to_value(&ordered_layers)
-        .map_err(|e| AppError::Internal(e.to_string()))?;
+    let selected_ids_json =
+        serde_json::to_value(&payload.layer_ids).map_err(|e| AppError::Internal(e.to_string()))?;
+    let snapshot_json =
+        serde_json::to_value(&ordered_layers).map_err(|e| AppError::Internal(e.to_string()))?;
 
     let config_id = Uuid::new_v4();
 

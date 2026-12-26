@@ -47,8 +47,9 @@ pub async fn update_profile(
                         "avatar_url must not exceed 500 characters".to_string(),
                     ));
                 }
-                let parsed = Url::parse(trimmed)
-                    .map_err(|_| AppError::BadRequest("avatar_url must be a valid URL".to_string()))?;
+                let parsed = Url::parse(trimmed).map_err(|_| {
+                    AppError::BadRequest("avatar_url must be a valid URL".to_string())
+                })?;
                 if !matches!(parsed.scheme(), "https" | "http") {
                     return Err(AppError::BadRequest(
                         "avatar_url must use http or https".to_string(),
