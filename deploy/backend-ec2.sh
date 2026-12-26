@@ -45,10 +45,10 @@ fi
 cd "${APP_DIR}"
 cargo build --locked --release --manifest-path Backend/Cargo.toml
 
-if ! pm2 restart mattress-api; then
+if ! sudo -n /usr/bin/systemctl restart mattress-api.service; then
   if [[ -x "${ROLLBACK_BIN}" ]]; then
     cp -p "${ROLLBACK_BIN}" "${BIN_PATH}"
-    pm2 restart mattress-api || true
+    sudo -n /usr/bin/systemctl restart mattress-api.service || true
   fi
   exit 1
 fi
@@ -67,11 +67,10 @@ if [[ "${healthy}" -ne 1 ]]; then
   echo "New backend failed health checks; restoring the previous binary" >&2
   if [[ -x "${ROLLBACK_BIN}" ]]; then
     cp -p "${ROLLBACK_BIN}" "${BIN_PATH}"
-    pm2 restart mattress-api || true
+    sudo -n /usr/bin/systemctl restart mattress-api.service || true
   fi
   exit 1
 fi
 
 rm -f "${ROLLBACK_BIN}"
-pm2 save
 echo "Deployed ${GITHUB_SHA} and passed liveness and database readiness checks"
