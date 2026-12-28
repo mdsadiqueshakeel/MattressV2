@@ -66,8 +66,13 @@ pub async fn init_pool(db_uri: &str, max_connections: u32) -> Result<PgPool, DbI
     ))
 }
 
-/// Runs embedded SQL migrations from `Backend/migrations/`.
-pub async fn run_migrations(pool: &PgPool) -> Result<(), DbInitError> {
-    sqlx::migrate!("./migrations").run(pool).await?;
+// /// Runs embedded SQL migrations from `Backend/migrations/`.
+// pub async fn run_migrations(pool: &PgPool) -> Result<(), DbInitError> {
+//     sqlx::migrate!("./migrations").run(pool).await?;
+//     Ok(())
+// }
+/// Skips automatic migrations for the existing shared development database.
+pub async fn run_migrations(_pool: &PgPool) -> Result<(), DbInitError> {
+    tracing::warn!("Automatic database migrations skipped");
     Ok(())
 }
