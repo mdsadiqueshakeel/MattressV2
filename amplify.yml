@@ -9,12 +9,12 @@ frontend:
         - (if [ -d Frontend ]; then cd Frontend; fi && npm ci)
     build:
       commands:
-        - test -n "$VITE_API_BASE_URL" && echo "VITE_API_BASE_URL is set ($VITE_API_BASE_URL)" || echo "WARNING - VITE_API_BASE_URL is EMPTY at build time"
         - (if [ -d Frontend ]; then cd Frontend; fi && npm run build)
   artifacts:
-    baseDirectory: Frontend/dist
+    baseDirectory: Frontend/.next
     files:
       - '**/*'
   cache:
     paths:
       - Frontend/node_modules/**/*
+      - Frontend/.next/cache/**/*
