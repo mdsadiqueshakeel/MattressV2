@@ -11,7 +11,7 @@ frontend:
       commands:
         - (if [ -d Frontend ]; then cd Frontend; fi && npm run build)
   artifacts:
-    baseDirectory: Frontend/.next
+    baseDirectory: Frontend/out
     files:
       - '**/*'
   cache:
