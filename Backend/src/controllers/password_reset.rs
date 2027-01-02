@@ -79,10 +79,12 @@ pub async fn forgot_password(
     };
 
     // Only customer (`user`) accounts may use self-service password reset.
+    // Return the same generic 200 OK response to prevent role/email enumeration.
     if user.role != UserRole::User.as_str() {
-        return Err(AppError::Forbidden(
-            "Password reset is disabled for Admin and Delivery Partner accounts.".to_string(),
-        ));
+        tracing::info!(user_id = %user.id, role = %user.role, "password reset ignored for privileged account");
+        return Ok(Json(MessageResponse {
+            message: GENERIC_FORGOT_MESSAGE.to_string(),
+        }));
     }
 
     // Invalidate any prior unused reset tokens for this user.
@@ -155,6 +157,25 @@ pub async fn reset_password(
     validation::validate_password(&payload.new_password)?;
 
     let token_hash = sha256_hex(raw_token);
+
+    // Verify reset token exists and is valid BEFORE running expensive Argon2id hashing.
+    let precheck_user_id: Option<Uuid> = sqlx::query_scalar(
+        r#"
+        SELECT user_id
+        FROM password_resets
+        WHERE token_hash = $1 AND used_at IS NULL AND expires_at > NOW()
+        "#,
+    )
+    .bind(&token_hash)
+    .fetch_optional(&state.db)
+    .await?;
+
+    if precheck_user_id.is_none() {
+        return Err(AppError::BadRequest(
+            "Invalid or expired password reset token".to_string(),
+        ));
+    }
+
     let new_password_hash = password::hash_password(payload.new_password).await?;
 
     let mut tx = state.db.begin().await?;

@@ -127,8 +127,6 @@ pub async fn update_assigned_order_status(
     Path(id): Path<Uuid>,
     Json(payload): Json<UpdateOrderStatusRequest>,
 ) -> Result<Json<OrderDetail>, AppError> {
-    verify_active_assignment(&state, id, &auth_user).await?;
-
     let target = payload.status.trim().to_ascii_lowercase();
     if !is_valid_delivery_status(&target) {
         return Err(AppError::BadRequest(format!(
@@ -146,6 +144,27 @@ pub async fn update_assigned_order_status(
         tx.rollback().await.ok();
         return Err(AppError::NotFound("Order not found".to_string()));
     };
+
+    // Re-check assignment INSIDE the transaction after locking `orders FOR UPDATE`.
+    if auth_user.role != UserRole::Admin {
+        let assigned: Option<Uuid> = sqlx::query_scalar(
+            r#"
+            SELECT id FROM delivery_assignments
+            WHERE order_id = $1 AND delivery_partner_id = $2 AND assignment_status = 'active'
+            LIMIT 1
+            "#,
+        )
+        .bind(id)
+        .bind(auth_user.id)
+        .fetch_optional(&mut *tx)
+        .await?;
+        if assigned.is_none() {
+            tx.rollback().await.ok();
+            return Err(AppError::Forbidden(
+                "This order is not actively assigned to you".to_string(),
+            ));
+        }
+    }
 
     if !can_delivery_partner_transition(&current, &target) {
         tx.rollback().await.ok();
@@ -199,8 +218,6 @@ pub async fn record_delivery_attempt(
     Path(id): Path<Uuid>,
     Json(payload): Json<DeliveryAttemptRequest>,
 ) -> Result<(StatusCode, Json<DeliveryAttempt>), AppError> {
-    verify_active_assignment(&state, id, &auth_user).await?;
-
     let status = payload.status.trim().to_ascii_lowercase();
     if !VALID_ATTEMPT_STATUSES.contains(&status.as_str()) {
         return Err(AppError::BadRequest(format!(
@@ -209,6 +226,42 @@ pub async fn record_delivery_attempt(
     }
 
     let mut tx = state.db.begin().await?;
+    let order_status: Option<String> =
+        sqlx::query_scalar("SELECT delivery_status FROM orders WHERE id = $1 FOR UPDATE")
+            .bind(id)
+            .fetch_optional(&mut *tx)
+            .await?;
+    let Some(order_status) = order_status else {
+        tx.rollback().await.ok();
+        return Err(AppError::NotFound("Order not found".to_string()));
+    };
+    if matches!(order_status.as_str(), "delivered" | "cancelled") {
+        tx.rollback().await.ok();
+        return Err(AppError::BadRequest(format!(
+            "Cannot record delivery attempts on a '{order_status}' order"
+        )));
+    }
+
+    if auth_user.role != UserRole::Admin {
+        let assigned: Option<Uuid> = sqlx::query_scalar(
+            r#"
+            SELECT id FROM delivery_assignments
+            WHERE order_id = $1 AND delivery_partner_id = $2 AND assignment_status = 'active'
+            LIMIT 1
+            "#,
+        )
+        .bind(id)
+        .bind(auth_user.id)
+        .fetch_optional(&mut *tx)
+        .await?;
+        if assigned.is_none() {
+            tx.rollback().await.ok();
+            return Err(AppError::Forbidden(
+                "This order is not actively assigned to you".to_string(),
+            ));
+        }
+    }
+
     let next_attempt: i32 = sqlx::query_scalar(
         "SELECT COALESCE(MAX(attempt_number), 0) + 1 FROM delivery_attempts WHERE order_id = $1",
     )

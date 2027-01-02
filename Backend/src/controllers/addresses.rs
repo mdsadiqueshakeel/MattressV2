@@ -431,17 +431,17 @@ pub async fn create_address(
     let city = require_text("city", &payload.city, 120)?;
     let state_name = require_text("state", &payload.state, 120)?;
     let pincode = require_pincode(&payload.pincode)?;
-    let country = payload
-        .country
-        .as_deref()
-        .map(str::trim)
-        .filter(|s| !s.is_empty())
-        .unwrap_or("India")
-        .to_string();
+    let country = clean_optional_text(payload.country, 80)?
+        .unwrap_or_else(|| "India".to_string());
     let formatted_address = require_text("formatted_address", &payload.formatted_address, 500)?;
     validate_coordinates(payload.latitude, payload.longitude)?;
 
     let mut tx = state.db.begin().await?;
+    // Serialize first-address default selection per user to prevent unique index race (`23505`).
+    sqlx::query("SELECT id FROM users WHERE id = $1 FOR UPDATE")
+        .bind(auth_user.id)
+        .fetch_optional(&mut *tx)
+        .await?;
 
     let existing_count: i64 =
         sqlx::query_scalar("SELECT COUNT(*) FROM addresses WHERE user_id = $1")

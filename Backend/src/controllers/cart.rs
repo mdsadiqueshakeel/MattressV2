@@ -345,6 +345,10 @@ pub async fn add_item(
     }
 
     let cart_id = ensure_cart_tx(&mut tx, auth_user.id).await?;
+    sqlx::query("SELECT id FROM carts WHERE id = $1 FOR UPDATE")
+        .bind(cart_id)
+        .fetch_one(&mut *tx)
+        .await?;
 
     let existing_qty: Option<i32> = sqlx::query_scalar(
         "SELECT quantity FROM cart_items WHERE cart_id = $1 AND product_id = $2 AND selected_size = $3",
@@ -525,6 +529,10 @@ pub async fn merge_guest_cart(
 
     let mut tx = state.db.begin().await?;
     let cart_id = ensure_cart_tx(&mut tx, auth_user.id).await?;
+    sqlx::query("SELECT id FROM carts WHERE id = $1 FOR UPDATE")
+        .bind(cart_id)
+        .fetch_one(&mut *tx)
+        .await?;
     let mut warnings: Vec<String> = Vec::new();
 
     for entry in payload.items {

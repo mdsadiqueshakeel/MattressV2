@@ -1,11 +1,304 @@
 "use client";
-import {useMemo,useState} from "react";import Link from "next/link";import {ArrowRight,ArrowLeft,CheckCircle2,Sparkles,RefreshCw,SlidersHorizontal} from "lucide-react";import {products} from "@/lib/catalog";import ProductCard from "@/components/ProductCard";import {useApp} from "@/components/providers";
-const steps=[
- {key:"sleep",title:"How do you usually sleep?",sub:"Your usual sleep position is a useful starting point.",opts:[["side","Mostly on my side"],["back","Mostly on my back"],["stomach","Mostly on my stomach"],["mixed","I change positions"]]},
- {key:"feel",title:"What mattress feel sounds right?",sub:"Think about the first feeling you want when you lie down.",opts:[["soft","Soft and cushioning"],["medium","Balanced and medium"],["firm","Firm and supportive"],["unsure","I'm still exploring"]]},
- {key:"heat",title:"How do you feel about temperature at night?",sub:"This helps you compare materials and construction details.",opts:[["warm","I tend to feel warm"],["neutral","Usually comfortable"],["cool","I prefer a cosy feel"]]},
- {key:"sharing",title:"Who will use this mattress?",sub:"Think about the everyday setup and sleeping space.",opts:[["solo","Just me"],["two","Two people"],["guest","Guest room / occasional use"],["child","A child or teenager"]]},
- {key:"size",title:"What size are you considering?",sub:"You can always check exact dimensions before ordering.",opts:[["single","Single"],["double","Double"],["queen","Queen"],["king","King"],["unsure","Not sure yet"]]},
- {key:"budget",title:"What budget range feels comfortable?",sub:"A guide only. You can compare exact prices in the shop.",opts:[["under10","Under ₹10,000"],["10to15","₹10,000 – ₹15,000"],["15to25","₹15,000 – ₹25,000"],["above25","₹25,000+"],["flexible","Show me the options first"]]}
-];
-export default function Finder(){const {lang}=useApp();const [step,setStep]=useState(0),[answers,setAnswers]=useState<Record<string,string>>({}),[done,setDone]=useState(false);const hi=lang==="hi",hg=lang==="hinglish";const tr=(en:string,h:string,g:string)=>hi?h:hg?g:en;const q=steps[step];const choose=(v:string)=>setAnswers(a=>({...a,[q.key]:v}));const recommended=useMemo(()=>{let list=[...products];if(answers.feel==="firm")list=list.filter(p=>p.firmness.toLowerCase().includes("firm"));if(answers.feel==="soft")list=list.filter(p=>p.firmness.toLowerCase().includes("soft"));if(answers.budget==="under10")list=list.filter(p=>p.price<10000);if(answers.budget==="10to15")list=list.filter(p=>p.price>=10000&&p.price<=15000);if(answers.budget==="15to25")list=list.filter(p=>p.price>=15000&&p.price<=25000);return list.length?list.slice(0,3):products.slice(0,3)},[answers]);const reset=()=>{setStep(0);setAnswers({});setDone(false)};return <div className="finder-page page-wrap"><div className="finder-intro"><div className="eyebrow"><Sparkles size={14}/> {tr("THE COMFORT FINDER / A PERSONAL GUIDE","कंफर्ट फाइंडर / आपकी पसंद के लिए","COMFORT FINDER / AAPKI PERSONAL GUIDE")}</div><h1>{tr("A better fit starts with","बेहतर चुनाव की शुरुआत","Better fit ki shuruaat") }<br/><em>{tr("a few good questions.","कुछ आसान सवालों से।","kuch simple sawaalon se.")}</em></h1><p>{tr("Tell us about your sleep, space and preferences. We’ll help you build a shortlist worth exploring.","अपनी नींद, जगह और पसंद के बारे में बताएं। हम आपके लिए कुछ अच्छे विकल्प चुनने में मदद करेंगे।","Apni sleep, space aur preferences batayein. Hum aapke liye useful options shortlist karenge.")}</p><div className="finder-trust"><span><CheckCircle2/> No account needed</span><span><SlidersHorizontal/> 6 quick steps</span><span><Sparkles/> Personalised shortlist</span></div></div>{!done?<div className="finder-card"><div className="finder-progress"><span>{tr("STEP","चरण","STEP")} 0{step+1} / 06</span><span>{Math.round((step+1)/6*100)}%</span><div><i style={{width:`${(step+1)/6*100}%`}}/></div></div><div className="finder-question-kicker">{tr("LET'S GET TO KNOW YOUR COMFORT","आपकी पसंद को समझते हैं","Aapka comfort samajhte hain")}</div><h2>{tr(q.title,["आप आमतौर पर किस तरह सोते हैं?","आपको कैसा मैट्रेस पसंद आएगा?","रात में तापमान को लेकर आपकी पसंद क्या है?","इस मैट्रेस का इस्तेमाल कौन करेगा?","आप कौन-सा साइज़ सोच रहे हैं?","आपका बजट कितना है?"][step],["Aap usually kaise sote hain?","Aapko kaisa mattress feel pasand hai?","Raat mein temperature ko lekar aapki preference kya hai?","Is mattress ko kaun use karega?","Aap kaunsa size soch rahe hain?","Aapka budget kya hai?"][step])}</h2><p>{tr(q.sub,["आपकी सोने की आदत एक अच्छी शुरुआत है।","सोचें कि लेटते ही आपको कैसा महसूस होना चाहिए।","इससे आप मटेरियल और बनावट की तुलना कर पाएंगे।","रोज़मर्रा में मैट्रेस का इस्तेमाल कौन करेगा?","ऑर्डर से पहले सटीक माप देख सकते हैं।","यह सिर्फ एक गाइड है; दुकान में सही कीमत देख सकते हैं।"][step],["Aapki sleeping position ek useful starting point hai.","Sochiye lette hi aapko kaisa feel chahiye.","Isse materials aur construction compare karna easy hoga.","Daily use mein mattress kaun use karega?","Order se pehle exact dimensions check kar sakte hain.","Ye guide hai; exact price shop mein dekh sakte hain."][step])}</p><div className="finder-options">{q.opts.map(([v,l])=><button className={answers[q.key]===v?"chosen":""} onClick={()=>choose(v)} key={v}>{tr(l,({"Mostly on my side":"ज़्यादातर करवट लेकर","Mostly on my back":"ज़्यादातर पीठ के बल","Mostly on my stomach":"ज़्यादातर पेट के बल","I change positions":"मैं पोज़िशन बदलता/बदलती रहता हूँ","Soft and cushioning":"नरम और आरामदायक","Balanced and medium":"मध्यम और संतुलित","Firm and supportive":"सख्त और सपोर्टिव","I'm still exploring":"अभी तय नहीं है","I tend to feel warm":"मुझे गर्मी महसूस होती है","Usually comfortable":"आमतौर पर ठीक रहता है","I prefer a cosy feel":"मुझे आरामदायक गर्माहट पसंद है","Just me":"सिर्फ मैं","Two people":"दो लोग","Guest room / occasional use":"गेस्ट रूम / कभी-कभी","A child or teenager":"बच्चा या टीनएजर","Single":"सिंगल","Double":"डबल","Queen":"क्वीन","King":"किंग","Not sure yet":"अभी तय नहीं","Under ₹10,000":"₹10,000 से कम","₹10,000 – ₹15,000":"₹10,000 – ₹15,000","₹15,000 – ₹25,000":"₹15,000 – ₹25,000","₹25,000+":"₹25,000+","Show me the options first":"पहले विकल्प दिखाएं"} as Record<string,string>)[l]||l,({"Mostly on my side":"Mostly side par","Mostly on my back":"Mostly back par","Mostly on my stomach":"Mostly stomach par","I change positions":"Main position change karta/karti hoon","Soft and cushioning":"Soft aur cushioning wala","Balanced and medium":"Balanced medium feel","Firm and supportive":"Firm aur supportive","I'm still exploring":"Abhi explore kar raha/rahi hoon","I tend to feel warm":"Mujhe raat mein garmi lagti hai","Usually comfortable":"Usually comfortable rehta hai","I prefer a cosy feel":"Mujhe cosy feel pasand hai","Just me":"Sirf main","Two people":"Do log","Guest room / occasional use":"Guest room / kabhi-kabhi","A child or teenager":"Bachcha ya teenager","Single":"Single","Double":"Double","Queen":"Queen","King":"King","Not sure yet":"Abhi sure nahi","Under ₹10,000":"₹10,000 se kam","₹10,000 – ₹15,000":"₹10,000 – ₹15,000","₹15,000 – ₹25,000":"₹15,000 – ₹25,000","₹25,000+":"₹25,000+","Show me the options first":"Pehle options dikhao"} as Record<string,string>)[l]||l)}<span>{answers[q.key]===v?"✓":"↗"}</span></button>)}</div><div className="finder-nav">{step>0?<button className="text-link" onClick={()=>setStep(s=>s-1)}><ArrowLeft size={16}/> {tr("Back","वापस","Peeche")}</button>:<span/>}<button className="button button-dark" disabled={!answers[q.key]} onClick={()=>step===5?setDone(true):setStep(s=>s+1)}>{step===5?tr("See my shortlist","मेरे विकल्प देखें","Meri shortlist dekhein"):tr("Continue","आगे बढ़ें","Continue karein")} <ArrowRight size={16}/></button></div></div>:<div className="finder-results"><CheckCircle2 size={36}/><div className="eyebrow">{tr("YOUR COMFORT STARTING POINT","आपकी पसंद के अनुसार","AAPKI PREFERENCE KE HISAB SE")}</div><h2>{tr("A shortlist worth exploring.","देखने लायक कुछ विकल्प।","Explore karne ke liye kuch options.")}</h2><p>{tr("These are starting points based on your answers—not a medical assessment or a promise of a perfect fit. Compare the details and choose what feels right.","ये आपके जवाबों के आधार पर शुरुआती सुझाव हैं—मेडिकल सलाह या परफेक्ट फिट की गारंटी नहीं। जानकारी की तुलना करके चुनें।","Ye aapke answers par based starting suggestions hain—medical advice ya perfect fit ki guarantee nahi. Details compare karke choose karein.")}</p><div className="finder-answer-summary">{steps.map(s=><div key={s.key}><small>{s.title}</small><b>{answers[s.key]}</b></div>)}</div><div className="product-grid">{recommended.map(p=><ProductCard key={p.id} p={p}/>)}</div><div className="finder-result-actions"><button className="text-link" onClick={reset}><RefreshCw size={15}/> {tr("Start again","फिर से शुरू करें","Dobara shuru karein")}</button><Link href="/shop" className="button button-dark">{tr("Explore the full collection","सभी मैट्रेस देखें","Saare mattresses dekhein")} <ArrowRight size={15}/></Link></div></div>}</div>}
+
+import { useEffect, useMemo, useState } from "react";
+import Link from "next/link";
+import { ArrowLeft, ArrowRight, CheckCircle2, RefreshCw, SlidersHorizontal, Sparkles } from "lucide-react";
+import ProductCard from "@/components/ProductCard";
+import { useApp } from "@/components/providers";
+import { productsApi } from "@/lib/services";
+import { extractProductSizes, getSpecString } from "@/lib/format";
+import type { ProductDetail } from "@/lib/types";
+
+const steps = [
+  {
+    key: "sleep",
+    title: "How do you usually sleep?",
+    sub: "Your usual sleep position helps guide support and cushioning.",
+    opts: [
+      ["side", "Mostly on my side"],
+      ["back", "Mostly on my back"],
+      ["stomach", "Mostly on my stomach"],
+      ["mixed", "I change positions"],
+    ],
+  },
+  {
+    key: "feel",
+    title: "What mattress feel sounds right?",
+    sub: "Think about the first feeling you want when you lie down.",
+    opts: [
+      ["soft", "Soft and cushioning"],
+      ["medium", "Balanced and medium"],
+      ["firm", "Firm and supportive"],
+      ["unsure", "I'm still exploring"],
+    ],
+  },
+  {
+    key: "heat",
+    title: "How do you feel about temperature at night?",
+    sub: "We'll prioritize breathable builds if you sleep warm.",
+    opts: [
+      ["warm", "I tend to feel warm"],
+      ["neutral", "Usually comfortable"],
+      ["cool", "I prefer a cosy feel"],
+    ],
+  },
+  {
+    key: "sharing",
+    title: "Who will use this mattress?",
+    sub: "Think about everyday space and motion isolation.",
+    opts: [
+      ["solo", "Just me"],
+      ["two", "Two people"],
+      ["guest", "Guest room / occasional use"],
+      ["child", "A child or teenager"],
+    ],
+  },
+  {
+    key: "size",
+    title: "What size are you considering?",
+    sub: "We'll prefer mattresses available in your size.",
+    opts: [
+      ["single", "Single"],
+      ["double", "Double"],
+      ["queen", "Queen"],
+      ["king", "King"],
+      ["unsure", "Not sure yet"],
+    ],
+  },
+  {
+    key: "budget",
+    title: "What budget range feels comfortable?",
+    sub: "Based on live catalog prices.",
+    opts: [
+      ["under10", "Under ₹10,000"],
+      ["10to15", "₹10,000 – ₹15,000"],
+      ["15to25", "₹15,000 – ₹25,000"],
+      ["above25", "₹25,000+"],
+      ["flexible", "Show me all options"],
+    ],
+  },
+] as const;
+
+function labelForAnswer(stepKey: string, val: string): string {
+  const s = steps.find((x) => x.key === stepKey);
+  const hit = s?.opts.find(([k]) => k === val);
+  return hit ? hit[1] : val;
+}
+
+export default function Finder() {
+  const { lang } = useApp();
+  const [step, setStep] = useState(0);
+  const [answers, setAnswers] = useState<Record<string, string>>({});
+  const [done, setDone] = useState(false);
+  const [catalog, setCatalog] = useState<ProductDetail[]>([]);
+  const [loading, setLoading] = useState(true);
+  const [error, setError] = useState("");
+
+  useEffect(() => {
+    const ctrl = new AbortController();
+    productsApi
+      .list({ per_page: 50, in_stock: true }, { signal: ctrl.signal })
+      .then((res) => setCatalog(res.items))
+      .catch((err) => {
+        if (!(err instanceof DOMException && err.name === "AbortError")) {
+          setError(err instanceof Error ? err.message : "Could not load catalog.");
+        }
+      })
+      .finally(() => setLoading(false));
+    return () => ctrl.abort();
+  }, []);
+
+  const hi = lang === "hi";
+  const hg = lang === "hinglish";
+  const tr = (en: string, h: string, g: string) => (hi ? h : hg ? g : en);
+  const q = steps[step];
+
+  const recommended = useMemo(() => {
+    const scored = catalog.map((p) => {
+      let score = p.is_featured ? 1 : 0;
+      const text = `${p.name} ${p.category} ${p.short_description || ""} ${p.description || ""} ${JSON.stringify(p.specifications || {})}`.toLowerCase();
+      const firmness = getSpecString(p, "firmness").toLowerCase();
+      const priceRupees = p.selling_price_minor / 100;
+      const sizes = extractProductSizes(p).map((s) => s.toLowerCase());
+
+      // Sleep position
+      if (answers.sleep === "side" && (text.includes("soft") || text.includes("memory") || text.includes("pressure"))) score += 2;
+      if (answers.sleep === "back" && (text.includes("ortho") || text.includes("medium") || text.includes("support"))) score += 2;
+      if (answers.sleep === "stomach" && (firmness.includes("firm") || text.includes("firm") || text.includes("ortho"))) score += 2;
+      if (answers.sleep === "mixed" && (text.includes("hybrid") || text.includes("medium") || text.includes("dual"))) score += 2;
+
+      // Feel
+      if (answers.feel === "soft" && (firmness.includes("soft") || text.includes("plush"))) score += 3;
+      if (answers.feel === "medium" && (firmness.includes("medium") || firmness.includes("balanced"))) score += 3;
+      if (answers.feel === "firm" && firmness.includes("firm")) score += 3;
+
+      // Heat / temperature
+      if (answers.heat === "warm" && (text.includes("cool") || text.includes("latex") || text.includes("breathable") || text.includes("gel"))) score += 2;
+      if (answers.heat === "cool" && (text.includes("cotton") || text.includes("memory") || text.includes("plush"))) score += 1;
+
+      // Sharing
+      if (answers.sharing === "two" && (text.includes("motion") || text.includes("dual") || text.includes("hybrid"))) score += 2;
+      if (answers.sharing === "guest" && priceRupees < 15000) score += 1;
+      if (answers.sharing === "child" && (text.includes("ortho") || text.includes("firm"))) score += 1;
+
+      // Size availability
+      if (answers.size && answers.size !== "unsure") {
+        if (sizes.some((s) => s.includes(answers.size))) score += 2;
+      }
+
+      // Budget
+      if (answers.budget === "under10" && priceRupees < 10000) score += 3;
+      if (answers.budget === "10to15" && priceRupees >= 10000 && priceRupees <= 15000) score += 3;
+      if (answers.budget === "15to25" && priceRupees >= 15000 && priceRupees <= 25000) score += 3;
+      if (answers.budget === "above25" && priceRupees > 25000) score += 3;
+
+      return { p, score };
+    });
+
+    scored.sort((a, b) => b.score - a.score || a.p.selling_price_minor - b.p.selling_price_minor);
+    return scored.slice(0, 3).map((x) => x.p);
+  }, [catalog, answers]);
+
+  const reset = () => {
+    setStep(0);
+    setAnswers({});
+    setDone(false);
+  };
+
+  return (
+    <div className="finder-page page-wrap">
+      <div className="finder-intro">
+        <div className="eyebrow">
+          <Sparkles size={14} />{" "}
+          {tr("THE COMFORT FINDER", "कंफर्ट फाइंडर", "COMFORT FINDER")}
+        </div>
+        <h1>
+          {tr("A better fit starts with", "बेहतर चुनाव की शुरुआत", "Better fit ki shuruaat")}
+          <br />
+          <em>
+            {tr("a few good questions.", "कुछ आसान सवालों से।", "kuch simple sawaalon se.")}
+          </em>
+        </h1>
+        <p>
+          {tr(
+            "Answer six quick questions and we'll score our live catalog against your sleep preferences.",
+            "छह आसान सवालों के जवाब दें और हम लाइव कैटलॉग से आपके लिए सही विकल्प सुझाएंगे।",
+            "6 quick questions answer karein aur hum live catalog se best options score karenge.",
+          )}
+        </p>
+        <div className="finder-trust">
+          <span>
+            <CheckCircle2 /> No account needed
+          </span>
+          <span>
+            <SlidersHorizontal /> 6 quick steps
+          </span>
+          <span>
+            <Sparkles /> Live catalog matching
+          </span>
+        </div>
+      </div>
+
+      {!done ? (
+        <div className="finder-card">
+          <div className="finder-progress">
+            <span>
+              {tr("STEP", "चरण", "STEP")} 0{step + 1} / 06
+            </span>
+            <span>{Math.round(((step + 1) / 6) * 100)}%</span>
+            <div>
+              <i style={{ width: `${((step + 1) / 6) * 100}%` }} />
+            </div>
+          </div>
+          <div className="finder-question-kicker">
+            {tr("TELL US ABOUT YOUR SLEEP", "आपकी पसंद समझते हैं", "Aapka comfort samajhte hain")}
+          </div>
+          <h2>{q.title}</h2>
+          <p>{q.sub}</p>
+          <div className="finder-options">
+            {q.opts.map(([v, label]) => (
+              <button
+                type="button"
+                aria-pressed={answers[q.key] === v}
+                className={answers[q.key] === v ? "chosen" : ""}
+                onClick={() => setAnswers((a) => ({ ...a, [q.key]: v }))}
+                key={v}
+              >
+                {label}
+                <span>{answers[q.key] === v ? "✓" : "↗"}</span>
+              </button>
+            ))}
+          </div>
+          <div className="finder-nav">
+            {step > 0 ? (
+              <button type="button" className="text-link" onClick={() => setStep((s) => s - 1)}>
+                <ArrowLeft size={16} /> Back
+              </button>
+            ) : (
+              <span />
+            )}
+            <button
+              type="button"
+              className="button button-dark"
+              disabled={!answers[q.key]}
+              onClick={() => (step === 5 ? setDone(true) : setStep((s) => s + 1))}
+            >
+              {step === 5 ? "See my shortlist" : "Continue"} <ArrowRight size={16} />
+            </button>
+          </div>
+        </div>
+      ) : (
+        <div className="finder-results">
+          <CheckCircle2 size={36} />
+          <div className="eyebrow">YOUR SHORTLIST</div>
+          <h2>Top matches from our live catalog.</h2>
+          <p>
+            Ranked using all six of your answers—compare exact specs or build a custom mattress in
+            the 3D Studio.
+          </p>
+          <div className="finder-answer-summary">
+            {steps.map((s) => (
+              <div key={s.key}>
+                <small>{s.title}</small>
+                <b>{answers[s.key] ? labelForAnswer(s.key, answers[s.key]) : "Skipped"}</b>
+              </div>
+            ))}
+          </div>
+          {error && (
+            <div className="diy-alert diy-alert-error" role="alert">
+              <span>{error}</span>
+            </div>
+          )}
+          {loading ? (
+            <div className="product-grid">
+              {[0, 1, 2].map((i) => (
+                <div key={i} className="diy-skeleton" style={{ height: 390 }} />
+              ))}
+            </div>
+          ) : recommended.length > 0 ? (
+            <div className="product-grid">
+              {recommended.map((p) => (
+                <ProductCard key={p.id} p={p} />
+              ))}
+            </div>
+          ) : (
+            <div className="empty-state">
+              <h3>No in-stock products available yet.</h3>
+              <Link href="/studio" className="button button-dark">
+                Build in 3D Studio
+              </Link>
+            </div>
+          )}
+          <div className="finder-result-actions">
+            <button type="button" className="text-link" onClick={reset}>
+              <RefreshCw size={15} /> Start again
+            </button>
+            <Link href="/shop" className="button button-dark">
+              Explore full collection <ArrowRight size={15} />
+            </Link>
+          </div>
+        </div>
+      )}
+    </div>
+  );
+}

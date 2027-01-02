@@ -130,8 +130,9 @@ async fn seed_user(pool: &sqlx::PgPool, role: UserRole, active: bool) -> (Uuid, 
     (id, email)
 }
 
-fn token_for(secret: &str, id: Uuid, email: &str, role: UserRole) -> String {
-    jwt::issue_token(id, email, role, secret, 1).unwrap().0
+async fn token_for(pool: &sqlx::PgPool, secret: &str, id: Uuid, email: &str, role: UserRole) -> String {
+    let hash: Option<Option<String>> = sqlx::query_scalar("SELECT password_hash FROM users WHERE id = $1").bind(id).fetch_optional(pool).await.unwrap();
+    jwt::issue_token(id, email, role, hash.flatten().as_deref(), secret, 1).unwrap().0
 }
 
 fn multipart_body(
@@ -230,9 +231,9 @@ async fn full_admin_and_delivery_workflow_against_postgres() {
     let (cust_id, cust_email) = seed_user(&h.pool, UserRole::User, true).await;
     let (inactive_id, inactive_email) = seed_user(&h.pool, UserRole::Admin, false).await;
 
-    let admin_tok = token_for(&h.jwt_secret, admin_id, &admin_email, UserRole::Admin);
-    let cust_tok = token_for(&h.jwt_secret, cust_id, &cust_email, UserRole::User);
-    let inactive_tok = token_for(&h.jwt_secret, inactive_id, &inactive_email, UserRole::Admin);
+    let admin_tok = token_for(&h.pool, &h.jwt_secret, admin_id, &admin_email, UserRole::Admin).await;
+    let cust_tok = token_for(&h.pool, &h.jwt_secret, cust_id, &cust_email, UserRole::User).await;
+    let inactive_tok = token_for(&h.pool, &h.jwt_secret, inactive_id, &inactive_email, UserRole::Admin).await;
 
     // 1. RBAC checks
     let (st, _) = json_request(
@@ -458,7 +459,7 @@ async fn full_admin_and_delivery_workflow_against_postgres() {
     assert_eq!(st, StatusCode::CREATED);
     assert!(dp1.get("password_hash").is_none());
     let dp1_id = Uuid::parse_str(dp1["id"].as_str().unwrap()).unwrap();
-    let dp1_tok = token_for(&h.jwt_secret, dp1_id, &dp1_email, UserRole::Delivery);
+    let dp1_tok = token_for(&h.pool, &h.jwt_secret, dp1_id, &dp1_email, UserRole::Delivery).await;
 
     let (st, dp2) = json_request(
         &h.app,
@@ -475,7 +476,7 @@ async fn full_admin_and_delivery_workflow_against_postgres() {
     .await;
     assert_eq!(st, StatusCode::CREATED);
     let dp2_id = Uuid::parse_str(dp2["id"].as_str().unwrap()).unwrap();
-    let dp2_tok = token_for(&h.jwt_secret, dp2_id, &dp2_email, UserRole::Delivery);
+    let dp2_tok = token_for(&h.pool, &h.jwt_secret, dp2_id, &dp2_email, UserRole::Delivery).await;
 
     // Delivery partner cannot hit admin routes.
     let (st, _) = json_request(&h.app, "GET", "/api/v1/admin/orders", Some(&dp1_tok), None).await;

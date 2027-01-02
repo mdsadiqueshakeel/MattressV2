@@ -1,8 +1,7 @@
-import { products } from "@/lib/catalog";
 import ProductDetailClient from "./ProductDetailClient";
 
 export function generateStaticParams() {
-  return products.map((product) => ({ id: product.id }));
+  return [{ id: "view" }];
 }
 
 export default function ProductDetailPage() {

@@ -148,6 +148,16 @@ fn slug_hex_color_and_pagination_helpers() {
 
     let resp = PaginatedResponse::new(vec![1, 2], 1, 2, 5);
     assert_eq!(resp.total_pages, 3);
+
+    // Overflow protection for extreme page values.
+    let (big_page, big_per_page, big_offset) = (PaginationParams {
+        page: Some(i64::MAX),
+        per_page: Some(100),
+    })
+    .normalized();
+    assert_eq!(big_page, 10_000);
+    assert_eq!(big_per_page, 100);
+    assert_eq!(big_offset, 999_900);
 }
 
 #[tokio::test]
@@ -206,7 +216,7 @@ async fn router_returns_401_for_unauthenticated_admin_and_delivery_routes() {
     let res = app.clone().oneshot(req).await.unwrap();
     assert_eq!(res.status(), StatusCode::FORBIDDEN);
 
-    // Health liveness endpoint stays public.
+    // Health liveness endpoint stays public and includes security headers.
     let req = Request::builder()
         .method("GET")
         .uri("/health")
@@ -214,6 +224,26 @@ async fn router_returns_401_for_unauthenticated_admin_and_delivery_routes() {
         .unwrap();
     let res = app.oneshot(req).await.unwrap();
     assert_eq!(res.status(), StatusCode::OK);
+    assert_eq!(res.headers()["x-content-type-options"], "nosniff");
+    assert_eq!(res.headers()["x-frame-options"], "DENY");
+    assert_eq!(res.headers()["referrer-policy"], "strict-origin-when-cross-origin");
+
+    // Newly issued JWTs include issuer, audience, jti, and password fingerprint.
+    let (access, _) = jwt::issue_token(
+        Uuid::new_v4(),
+        "user@example.com",
+        UserRole::User,
+        Some("hash-v1"),
+        &state.config.jwt_secret,
+        1,
+    )
+    .unwrap();
+    let claims = jwt::verify_token(&access, &state.config.jwt_secret).unwrap();
+    assert_eq!(claims.iss, jwt::JWT_ISSUER);
+    assert_eq!(claims.aud, jwt::JWT_AUDIENCE);
+    assert!(!claims.jti.is_empty());
+    assert_eq!(claims.phf, jwt::password_fingerprint(Some("hash-v1")));
+    assert_ne!(claims.phf, jwt::password_fingerprint(Some("hash-v2")));
 
     let _ = std::fs::remove_dir_all(&dir);
 }
@@ -238,6 +268,8 @@ async fn static_media_serves_files_and_blocks_traversal() {
         .unwrap();
     let ok_res = app.clone().oneshot(ok_req).await.unwrap();
     assert_eq!(ok_res.status(), StatusCode::OK);
+    assert_eq!(ok_res.headers()["x-content-type-options"], "nosniff");
+    assert!(ok_res.headers().contains_key("cache-control"));
 
     let trav_req = Request::builder()
         .uri(format!(

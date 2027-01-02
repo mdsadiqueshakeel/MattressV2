@@ -10,7 +10,7 @@ use uuid::Uuid;
 
 use crate::{
     error::AppError,
-    models::user::{AuthUser, PublicUserRow, UserResponse, UserRole},
+    models::user::{AuthUser, UserResponse, UserRole, UserRow},
     state::AppState,
     utils::jwt::{self, TOKEN_USE_ACCESS},
 };
@@ -34,9 +34,8 @@ pub fn extract_bearer_token(req: &Request) -> Result<&str, AppError> {
 }
 
 /// Verifies a full-access `Authorization: Bearer <jwt>` header, then loads the user's
-/// current record and role directly from PostgreSQL (so role changes or
-/// deactivated accounts take effect immediately).
-/// Rejects scoped `oauth_onboarding` tokens until profile completion finishes.
+/// current record, role, active state, and password fingerprint directly from PostgreSQL
+/// (so role changes, deactivated accounts, and password resets/changes take effect immediately).
 pub async fn require_auth(
     State(state): State<AppState>,
     mut req: Request,
@@ -54,12 +53,11 @@ pub async fn require_auth(
     let user_id = Uuid::from_str(&claims.sub)
         .map_err(|_| AppError::Unauthorized("Invalid token subject".to_string()))?;
 
-    let row = sqlx::query_as::<_, PublicUserRow>(
+    let row = sqlx::query_as::<_, UserRow>(
         r#"
         SELECT
-            id, full_name, email, phone, role,
+            id, full_name, email, phone, password_hash, role,
             auth_provider, avatar_url, email_verified, profile_completed,
-            (password_hash IS NOT NULL) AS has_password,
             is_active, created_at, updated_at
         FROM users
         WHERE id = $1 AND is_active = TRUE
@@ -69,6 +67,13 @@ pub async fn require_auth(
     .fetch_optional(&state.db)
     .await?
     .ok_or_else(|| AppError::Unauthorized("Account not found or inactive".to_string()))?;
+
+    let expected_phf = jwt::password_fingerprint(row.password_hash.as_deref());
+    if claims.phf.is_empty() || claims.phf != expected_phf {
+        return Err(AppError::Unauthorized(
+            "Session expired due to security update. Please sign in again.".to_string(),
+        ));
+    }
 
     if !row.profile_completed {
         return Err(AppError::Forbidden(

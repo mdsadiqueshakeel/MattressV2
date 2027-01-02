@@ -21,9 +21,16 @@ pub async fn init_pool(db_uri: &str, max_connections: u32) -> Result<PgPool, DbI
     let mut connect_options =
         PgConnectOptions::from_str(db_uri).map_err(DbInitError::InvalidUri)?;
 
-    // Ensure SSL is preferred if the URI didn't explicitly specify sslmode.
+    // Enforce TLS (`Require`) for remote hosts; allow `Prefer` only for loopback dev databases.
     if !db_uri.contains("sslmode=") {
-        connect_options = connect_options.ssl_mode(PgSslMode::Prefer);
+        let is_local = db_uri.contains("@localhost")
+            || db_uri.contains("@127.0.0.1")
+            || db_uri.contains("@[::1]");
+        connect_options = connect_options.ssl_mode(if is_local {
+            PgSslMode::Prefer
+        } else {
+            PgSslMode::Require
+        });
     }
 
     let max_attempts = 3_u32;
@@ -34,7 +41,7 @@ pub async fn init_pool(db_uri: &str, max_connections: u32) -> Result<PgPool, DbI
         let pool_result = PgPoolOptions::new()
             .max_connections(max_connections)
             .min_connections(min_conns)
-            .test_before_acquire(false)
+            .test_before_acquire(true)
             .acquire_timeout(Duration::from_secs(30))
             .idle_timeout(Duration::from_secs(600))
             .max_lifetime(Duration::from_secs(1800))

@@ -69,6 +69,7 @@ pub async fn signup(
         user.id,
         &user.email,
         user.role,
+        Some(&password_hash),
         &state.config.jwt_secret,
         state.config.jwt_expires_in_hours,
     )?;
@@ -111,22 +112,23 @@ pub async fn login(
     .await?
     .ok_or_else(|| AppError::Unauthorized("Invalid email or password".to_string()))?;
 
-    if !row.is_active {
-        return Err(AppError::Forbidden(
-            "This account has been deactivated".to_string(),
-        ));
-    }
-
     // OAuth-only accounts do not have a local password hash.
     let password_hash = row
         .password_hash
         .clone()
         .ok_or_else(|| AppError::Unauthorized("Invalid email or password".to_string()))?;
 
-    let is_valid = password::verify_password(payload.password, password_hash).await?;
+    // Always verify password BEFORE revealing account deactivation status (prevents enumeration).
+    let is_valid = password::verify_password(payload.password, password_hash.clone()).await?;
     if !is_valid {
         return Err(AppError::Unauthorized(
             "Invalid email or password".to_string(),
+        ));
+    }
+
+    if !row.is_active {
+        return Err(AppError::Forbidden(
+            "This account has been deactivated".to_string(),
         ));
     }
 
@@ -135,6 +137,7 @@ pub async fn login(
         user.id,
         &user.email,
         user.role,
+        Some(&password_hash),
         &state.config.jwt_secret,
         state.config.jwt_expires_in_hours,
     )?;

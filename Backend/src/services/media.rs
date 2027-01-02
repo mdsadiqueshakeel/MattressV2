@@ -198,11 +198,17 @@ impl MediaStorage for LocalMediaStorage {
 pub struct MediaService {
     config: MediaConfig,
     storage: Arc<dyn MediaStorage>,
+    decode_semaphore: Arc<tokio::sync::Semaphore>,
 }
 
 impl MediaService {
     pub fn new(config: MediaConfig, storage: Arc<dyn MediaStorage>) -> Self {
-        Self { config, storage }
+        Self {
+            config,
+            storage,
+            // Bound concurrent in-memory image decodes/encodes to prevent OOM DoS.
+            decode_semaphore: Arc::new(tokio::sync::Semaphore::new(2)),
+        }
     }
 
     pub fn local(config: MediaConfig) -> Self {
@@ -210,7 +216,7 @@ impl MediaService {
             config.upload_dir.clone(),
             config.base_url.clone(),
         ));
-        Self { config, storage }
+        Self::new(config, storage)
     }
 
     pub fn config(&self) -> &MediaConfig {
@@ -223,6 +229,11 @@ impl MediaService {
         folder: MediaFolder,
         raw_bytes: Vec<u8>,
     ) -> Result<StoredImage, AppError> {
+        let _permit = self
+            .decode_semaphore
+            .acquire()
+            .await
+            .map_err(|_| AppError::ServiceUnavailable("Media processor unavailable".to_string()))?;
         let cfg = self.config.clone();
         let processed = tokio::task::spawn_blocking(move || process_to_webp(&raw_bytes, &cfg))
             .await
@@ -290,8 +301,7 @@ pub fn process_to_webp(raw_bytes: &[u8], config: &MediaConfig) -> Result<Process
     };
 
     // Inspect header dimensions before decoding pixel buffers (decompression bomb defense).
-    let mut reader = ImageReader::with_format(Cursor::new(raw_bytes), detected);
-    reader.no_limits();
+    let reader = ImageReader::with_format(Cursor::new(raw_bytes), detected);
     let (header_w, header_h) = reader
         .into_dimensions()
         .map_err(|_| AppError::BadRequest("Corrupted or unreadable image header".to_string()))?;

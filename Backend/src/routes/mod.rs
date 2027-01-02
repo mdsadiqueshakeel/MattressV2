@@ -10,7 +10,10 @@ mod orders;
 mod products;
 
 use axum::{
+    extract::Request,
     http::{header, HeaderValue, Method},
+    middleware::{self, Next},
+    response::Response,
     routing::get,
     Router,
 };
@@ -22,6 +25,28 @@ use tower_http::{
 };
 
 use crate::state::AppState;
+
+async fn security_headers(req: Request, next: Next) -> Response {
+    let is_media = req.uri().path().starts_with("/media/");
+    let mut res = next.run(req).await;
+    let headers = res.headers_mut();
+    headers.insert(
+        header::X_CONTENT_TYPE_OPTIONS,
+        HeaderValue::from_static("nosniff"),
+    );
+    headers.insert(header::X_FRAME_OPTIONS, HeaderValue::from_static("DENY"));
+    headers.insert(
+        header::REFERRER_POLICY,
+        HeaderValue::from_static("strict-origin-when-cross-origin"),
+    );
+    if is_media && !headers.contains_key(header::CACHE_CONTROL) {
+        headers.insert(
+            header::CACHE_CONTROL,
+            HeaderValue::from_static("public, max-age=86400"),
+        );
+    }
+    res
+}
 
 pub fn build_router(state: AppState) -> Router {
     let cors = build_cors_layer(&state.config.allowed_origins);
@@ -38,13 +63,23 @@ pub fn build_router(state: AppState) -> Router {
         .nest("/admin", admin::router(state.clone()))
         .nest("/delivery", delivery::router(state.clone()));
 
+    // Log method + path only (never query strings, so OAuth code/state and address searches aren't logged).
+    let trace_layer = TraceLayer::new_for_http().make_span_with(|req: &Request| {
+        tracing::info_span!(
+            "http_request",
+            method = %req.method(),
+            path = %req.uri().path(),
+        )
+    });
+
     Router::new()
         .route("/health", get(health::liveness))
         .route("/health/db", get(health::readiness))
         .nest_service("/media", ServeDir::new(media_dir))
         .nest("/api/v1", api_v1)
+        .layer(middleware::from_fn(security_headers))
         .layer(CompressionLayer::new())
-        .layer(TraceLayer::new_for_http())
+        .layer(trace_layer)
         .layer(cors)
         .with_state(state)
 }
@@ -55,11 +90,8 @@ fn build_cors_layer(origins: &[String]) -> CorsLayer {
         .filter_map(|origin| origin.parse::<HeaderValue>().ok())
         .collect();
 
-    let allow_origin = if parsed.is_empty() {
-        AllowOrigin::any()
-    } else {
-        AllowOrigin::list(parsed)
-    };
+    // Deny-by-default if no valid origin is configured (never fall back to AllowOrigin::any).
+    let allow_origin = AllowOrigin::list(parsed);
 
     CorsLayer::new()
         .allow_origin(allow_origin)

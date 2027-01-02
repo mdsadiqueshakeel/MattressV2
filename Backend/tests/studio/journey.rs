@@ -14,7 +14,7 @@ async fn studio_checkout() {
         .await
         .unwrap();
     let (id, email) = seed_user(pool, UserRole::User, true).await;
-    let auth = token_for(&h.jwt_secret, id, &email, UserRole::User);
+    let auth = token_for(&h.pool, &h.jwt_secret, id, &email, UserRole::User).await;
     let token = Some(auth.as_str());
     let app = &h.app;
     let (status, c) = json_request(app, "GET", "/api/v1/customizer/materials", None, None).await;
@@ -160,7 +160,7 @@ async fn studio_checkout() {
 
     // Unpublished policies block custom orders only.
     let (admin, email) = seed_user(pool, UserRole::Admin, true).await;
-    let admin_token = token_for(&h.jwt_secret, admin, &email, UserRole::Admin);
+    let admin_token = token_for(&h.pool, &h.jwt_secret, admin, &email, UserRole::Admin).await;
     let settings = json!({"version":"test-only","rules":rules,"enabled":false});
     let (status, result) = json_request(
         app,

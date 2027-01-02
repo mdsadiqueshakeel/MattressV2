@@ -275,7 +275,36 @@ pub async fn update_order_status(
         .await?;
     }
 
+    // Restore product stock when an admin cancels an order.
+    if target == "cancelled" {
+        let order_items: Vec<(Option<Uuid>, i32)> = sqlx::query_as(
+            r#"
+            SELECT product_id, quantity
+            FROM order_items
+            WHERE order_id = $1 AND item_type = 'product' AND product_id IS NOT NULL
+            "#,
+        )
+        .bind(id)
+        .fetch_all(&mut *tx)
+        .await?;
+
+        for (product_id, qty) in order_items {
+            if let Some(pid) = product_id {
+                sqlx::query(
+                    "UPDATE products SET stock_quantity = stock_quantity + $1, updated_at = NOW() WHERE id = $2",
+                )
+                .bind(qty)
+                .bind(pid)
+                .execute(&mut *tx)
+                .await?;
+            }
+        }
+    }
+
     tx.commit().await?;
+    if target == "cancelled" {
+        state.catalog_cache.invalidate_all().await;
+    }
     Ok(Json(hydrate_order_detail(&state, id).await?))
 }
 

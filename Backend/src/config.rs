@@ -189,10 +189,10 @@ impl AppConfig {
                     var: "JWT_EXPIRES_IN_HOURS",
                     value: val.clone(),
                 })?;
-                if parsed == 0 {
+                if !(1..=720).contains(&parsed) {
                     return Err(ConfigError::InvalidVar {
                         var: "JWT_EXPIRES_IN_HOURS",
-                        value: "must be greater than 0".to_string(),
+                        value: "must be between 1 and 720".to_string(),
                     });
                 }
                 parsed

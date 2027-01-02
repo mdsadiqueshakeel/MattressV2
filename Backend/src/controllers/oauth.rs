@@ -16,7 +16,7 @@ use uuid::Uuid;
 use crate::{
     config::GoogleOAuthConfig,
     error::AppError,
-    models::user::{AuthResponse, CompleteProfileRequest, PublicUserRow, UserResponse, UserRole},
+    models::user::{AuthResponse, CompleteProfileRequest, UserResponse, UserRole, UserRow},
     state::AppState,
     utils::{
         jwt::{self, TOKEN_USE_OAUTH_ONBOARDING},
@@ -266,12 +266,11 @@ pub async fn google_callback(
         });
 
     // 1. Try finding existing account linked to this Google subject ID.
-    let existing_by_sub = sqlx::query_as::<_, PublicUserRow>(
+    let existing_by_sub = sqlx::query_as::<_, UserRow>(
         r#"
         SELECT
-            id, full_name, email, phone, role,
+            id, full_name, email, phone, password_hash, role,
             auth_provider, avatar_url, email_verified, profile_completed,
-            (password_hash IS NOT NULL) AS has_password,
             is_active, created_at, updated_at
         FROM users
         WHERE auth_provider = 'google' AND oauth_subject = $1
@@ -285,12 +284,11 @@ pub async fn google_callback(
         row
     } else {
         // 2. Otherwise check for an existing account with the same verified email.
-        let existing_by_email = sqlx::query_as::<_, PublicUserRow>(
+        let existing_by_email = sqlx::query_as::<_, UserRow>(
             r#"
             SELECT
-                id, full_name, email, phone, role,
+                id, full_name, email, phone, password_hash, role,
                 auth_provider, avatar_url, email_verified, profile_completed,
-                (password_hash IS NOT NULL) AS has_password,
                 is_active, created_at, updated_at
             FROM users
             WHERE email = $1
@@ -309,31 +307,46 @@ pub async fn google_callback(
                 ));
             }
 
-            // Link Google subject while preserving existing RBAC role, phone, and password_hash.
-            sqlx::query_as::<_, PublicUserRow>(
+            // Never silently link Google onto privileged staff accounts that use password auth.
+            if row.role != UserRole::User.as_str() && row.auth_provider != "google" {
+                return Ok(frontend_fragment_redirect(
+                    frontend,
+                    "/auth/callback",
+                    &[("error", "use_password_login")],
+                ));
+            }
+
+            // Prevent pre-account takeover: if an unverified local customer account exists with
+            // this Google-verified email, clear password_hash so an attacker who pre-registered
+            // the email cannot keep password login access (and any prior JWTs revoke via `phf`).
+            let should_clear_password = row.auth_provider == "local" && !row.email_verified;
+
+            sqlx::query_as::<_, UserRow>(
                 r#"
                 UPDATE users
                 SET
+                    auth_provider = CASE WHEN $4 THEN 'google' ELSE auth_provider END,
                     oauth_subject = COALESCE(oauth_subject, $1),
+                    password_hash = CASE WHEN $4 THEN NULL ELSE password_hash END,
                     avatar_url = COALESCE($2, avatar_url),
                     email_verified = TRUE,
                     updated_at = NOW()
                 WHERE id = $3
                 RETURNING
-                    id, full_name, email, phone, role,
+                    id, full_name, email, phone, password_hash, role,
                     auth_provider, avatar_url, email_verified, profile_completed,
-                    (password_hash IS NOT NULL) AS has_password,
                     is_active, created_at, updated_at
                 "#,
             )
             .bind(&profile.sub)
             .bind(&profile.picture)
             .bind(row.id)
+            .bind(should_clear_password)
             .fetch_one(&state.db)
             .await?
         } else {
             // 3. New OAuth account: role ALWAYS defaults to 'user', phone collected in onboarding.
-            sqlx::query_as::<_, PublicUserRow>(
+            let insert_res = sqlx::query_as::<_, UserRow>(
                 r#"
                 INSERT INTO users (
                     id, full_name, email, phone, password_hash, role,
@@ -342,9 +355,8 @@ pub async fn google_callback(
                 )
                 VALUES ($1, $2, $3, NULL, NULL, $4, 'google', $5, $6, TRUE, FALSE)
                 RETURNING
-                    id, full_name, email, phone, role,
+                    id, full_name, email, phone, password_hash, role,
                     auth_provider, avatar_url, email_verified, profile_completed,
-                    (password_hash IS NOT NULL) AS has_password,
                     is_active, created_at, updated_at
                 "#,
             )
@@ -355,7 +367,19 @@ pub async fn google_callback(
             .bind(&profile.sub)
             .bind(&profile.picture)
             .fetch_one(&state.db)
-            .await?
+            .await;
+
+            match insert_res {
+                Ok(created) => created,
+                Err(sqlx::Error::Database(db_err)) if db_err.code().as_deref() == Some("23505") => {
+                    return Ok(frontend_fragment_redirect(
+                        frontend,
+                        "/auth/callback",
+                        &[("error", "please_retry_signin")],
+                    ));
+                }
+                Err(err) => return Err(AppError::Database(err)),
+            }
         }
     };
 
@@ -367,6 +391,7 @@ pub async fn google_callback(
         ));
     }
 
+    let password_hash_for_jwt = user_row.password_hash.clone();
     let user = UserResponse::try_from(user_row).map_err(AppError::Internal)?;
 
     // Redirect new OAuth accounts to phone-number onboarding before granting a full session.
@@ -389,6 +414,7 @@ pub async fn google_callback(
         user.id,
         &user.email,
         user.role,
+        password_hash_for_jwt.as_deref(),
         &state.config.jwt_secret,
         state.config.jwt_expires_in_hours,
     )?;
@@ -443,7 +469,7 @@ pub async fn complete_profile(
         _ => None,
     };
 
-    let result = sqlx::query_as::<_, PublicUserRow>(
+    let result = sqlx::query_as::<_, UserRow>(
         r#"
         UPDATE users
         SET
@@ -451,11 +477,10 @@ pub async fn complete_profile(
             full_name = COALESCE($2, full_name),
             profile_completed = TRUE,
             updated_at = NOW()
-        WHERE id = $3 AND is_active = TRUE
+        WHERE id = $3 AND is_active = TRUE AND profile_completed = FALSE
         RETURNING
-            id, full_name, email, phone, role,
+            id, full_name, email, phone, password_hash, role,
             auth_provider, avatar_url, email_verified, profile_completed,
-            (password_hash IS NOT NULL) AS has_password,
             is_active, created_at, updated_at
         "#,
     )
@@ -468,8 +493,8 @@ pub async fn complete_profile(
     let row = match result {
         Ok(Some(row)) => row,
         Ok(None) => {
-            return Err(AppError::Unauthorized(
-                "Account not found or inactive".to_string(),
+            return Err(AppError::Conflict(
+                "Profile is already completed or account is inactive. Please sign in.".to_string(),
             ));
         }
         Err(sqlx::Error::Database(db_err)) if db_err.code().as_deref() == Some("23505") => {
@@ -480,11 +505,13 @@ pub async fn complete_profile(
         Err(err) => return Err(AppError::Database(err)),
     };
 
+    let password_hash_for_jwt = row.password_hash.clone();
     let user = UserResponse::try_from(row).map_err(AppError::Internal)?;
     let (access_token, expires_in_seconds) = jwt::issue_token(
         user.id,
         &user.email,
         user.role,
+        password_hash_for_jwt.as_deref(),
         &state.config.jwt_secret,
         state.config.jwt_expires_in_hours,
     )?;

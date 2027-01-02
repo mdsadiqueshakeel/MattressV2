@@ -77,7 +77,7 @@ pub struct CustomerOrderDetail {
 
 fn generate_order_number() -> String {
     let date_part = Utc::now().format("%Y%m%d");
-    let suffix = &Uuid::new_v4().simple().to_string()[..6].to_ascii_uppercase();
+    let suffix = &Uuid::new_v4().simple().to_string()[..10].to_ascii_uppercase();
     format!("DIY-{date_part}-{suffix}")
 }
 
@@ -97,6 +97,15 @@ pub async fn place_order(
     if !is_valid_payment_method(&payment_method) {
         return Err(AppError::BadRequest(
             "payment_method must be 'cash' or 'online'".to_string(),
+        ));
+    }
+    // Prevent unpaid inventory-hold DoS until a payment gateway & webhook are wired.
+    if payment_method == "online"
+        && std::env::var("ONLINE_PAYMENTS_ENABLED").as_deref() != Ok("true")
+    {
+        return Err(AppError::BadRequest(
+            "Online payments are currently unavailable. Please choose Cash on Delivery."
+                .to_string(),
         ));
     }
 
@@ -218,7 +227,7 @@ pub async fn place_order(
     let mut currency = "INR".to_string();
 
     let mut required = std::collections::HashMap::new();
-    for item in &items {
+    for (idx, item) in items.iter().enumerate() {
         if !item.is_active || item.is_deleted {
             tx.rollback().await.ok();
             return Err(AppError::BadRequest(format!(
@@ -226,8 +235,18 @@ pub async fn place_order(
                 item.product_name
             )));
         }
+        if idx == 0 {
+            currency = item.currency.clone();
+        } else if item.currency != currency {
+            tx.rollback().await.ok();
+            return Err(AppError::Conflict(
+                "Mixed currencies are not supported.".into(),
+            ));
+        }
         let units = required.entry(item.product_id).or_insert(0i64);
-        *units += i64::from(item.quantity);
+        *units = units
+            .checked_add(i64::from(item.quantity))
+            .ok_or_else(|| AppError::BadRequest("Invalid cart quantity.".into()))?;
         if i64::from(item.stock_quantity) < *units {
             tx.rollback().await.ok();
             return Err(AppError::Conflict(format!(
@@ -236,11 +255,20 @@ pub async fn place_order(
             )));
         }
         let qty = item.quantity as i64;
-        let line_actual = item.actual_price_minor * qty;
-        let line_selling = item.selling_price_minor * qty;
-        subtotal_minor += line_actual;
-        discount_minor += (line_actual - line_selling).max(0);
-        currency = item.currency.clone();
+        let line_actual = item
+            .actual_price_minor
+            .checked_mul(qty)
+            .ok_or_else(|| AppError::BadRequest("Order total too large.".into()))?;
+        let line_selling = item
+            .selling_price_minor
+            .checked_mul(qty)
+            .ok_or_else(|| AppError::BadRequest("Order total too large.".into()))?;
+        subtotal_minor = subtotal_minor
+            .checked_add(line_actual)
+            .ok_or_else(|| AppError::BadRequest("Order total too large.".into()))?;
+        discount_minor = discount_minor
+            .checked_add((line_actual - line_selling).max(0))
+            .ok_or_else(|| AppError::BadRequest("Order discount too large.".into()))?;
     }
 
     let mut verified = Vec::new();
@@ -507,13 +535,14 @@ pub async fn cancel_my_order(
 
     let mut tx = state.db.begin().await?;
 
-    let row: Option<(Uuid, String)> =
-        sqlx::query_as("SELECT user_id, delivery_status FROM orders WHERE id = $1 FOR UPDATE")
-            .bind(id)
-            .fetch_optional(&mut *tx)
-            .await?;
+    let row: Option<(Uuid, String, String)> = sqlx::query_as(
+        "SELECT user_id, delivery_status, payment_status FROM orders WHERE id = $1 FOR UPDATE",
+    )
+    .bind(id)
+    .fetch_optional(&mut *tx)
+    .await?;
 
-    let Some((owner_id, current_status)) = row else {
+    let Some((owner_id, current_status, payment_status)) = row else {
         tx.rollback().await.ok();
         return Err(AppError::NotFound("Order not found".to_string()));
     };
@@ -522,6 +551,14 @@ pub async fn cancel_my_order(
         tx.rollback().await.ok();
         return Err(AppError::Forbidden(
             "You do not have access to this order".to_string(),
+        ));
+    }
+
+    if matches!(payment_status.as_str(), "completed" | "refunded") {
+        tx.rollback().await.ok();
+        return Err(AppError::BadRequest(
+            "Paid orders cannot be cancelled online. Please contact support for a refund."
+                .to_string(),
         ));
     }
 
