@@ -93,7 +93,11 @@ export default function ProductDetailView({ idOrSlug }: { idOrSlug: string | nul
   const activeUrl = images[activeImgIdx] ? resolveMediaUrl(images[activeImgIdx].image_url) : "";
   const sizes = extractProductSizes(product);
   const firmness = getSpecString(product, "firmness") || getSpecString(product, "feel");
-  const thickness = getSpecString(product, "thickness") || getSpecString(product, "height");
+  const thickness =
+    getSpecString(product, "thickness") ||
+    getSpecString(product, "height") ||
+    (getSpecString(product, "height_in") ? `${getSpecString(product, "height_in")} in` : "") ||
+    (getSpecString(product, "thickness_in") ? `${getSpecString(product, "thickness_in")} in` : "");
   const outOfStock = product.stock_quantity <= 0;
   const maxQty = Math.max(1, Math.min(20, product.stock_quantity));
   const hasDiscount =
@@ -298,13 +302,21 @@ export default function ProductDetailView({ idOrSlug }: { idOrSlug: string | nul
               </h2>
               {specEntries.length > 0 ? (
                 <ul>
-                  {specEntries.map(([k, v]) => (
-                    <li key={k}>
-                      <Check size={16} />
-                      <strong>{k.replace(/_/g, " ")}:</strong>{" "}
-                      {Array.isArray(v) ? v.join(", ") : typeof v === "boolean" ? (v ? "Yes" : "No") : String(v)}
-                    </li>
-                  ))}
+                  {specEntries.map(([k, v]) => {
+                    const label = k
+                      .replace(/_in$/i, " (in)")
+                      .replace(/_mm$/i, " (mm)")
+                      .replace(/_kg_m3$/i, " (kg/m³)")
+                      .replace(/_/g, " ")
+                      .replace(/\b\w/g, (ch) => ch.toUpperCase());
+                    return (
+                      <li key={k}>
+                        <Check size={16} />
+                        <strong>{label}:</strong>{" "}
+                        {Array.isArray(v) ? v.join(", ") : typeof v === "boolean" ? (v ? "Yes" : "No") : String(v)}
+                      </li>
+                    );
+                  })}
                 </ul>
               ) : (
                 <p>No additional specifications listed for this product.</p>

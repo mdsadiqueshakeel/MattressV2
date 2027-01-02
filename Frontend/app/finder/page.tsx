@@ -146,11 +146,14 @@ export default function Finder() {
         if (sizes.some((s) => s.includes(answers.size))) score += 2;
       }
 
-      // Budget
-      if (answers.budget === "under10" && priceRupees < 10000) score += 3;
-      if (answers.budget === "10to15" && priceRupees >= 10000 && priceRupees <= 15000) score += 3;
-      if (answers.budget === "15to25" && priceRupees >= 15000 && priceRupees <= 25000) score += 3;
-      if (answers.budget === "above25" && priceRupees > 25000) score += 3;
+      const isAccessory = /pillow|topper|protector|cover|sheet|cushion/i.test(`${p.category} ${p.name}`);
+      if (isAccessory) score -= 5;
+
+      // Budget (strong priority so chosen budget surfaces matching products first)
+      if (answers.budget === "under10") score += priceRupees < 10000 ? 6 : -4;
+      if (answers.budget === "10to15") score += priceRupees >= 10000 && priceRupees <= 15000 ? 6 : -2;
+      if (answers.budget === "15to25") score += priceRupees >= 15000 && priceRupees <= 25000 ? 6 : -2;
+      if (answers.budget === "above25") score += priceRupees > 25000 ? 6 : -2;
 
       return { p, score };
     });

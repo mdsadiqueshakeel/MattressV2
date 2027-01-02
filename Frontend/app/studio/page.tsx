@@ -284,7 +284,14 @@ export default function StudioPage() {
     setDesign((prev) => (prev ? fn(prev) : prev));
   }, []);
 
-  const toDisplay = (mm: number) => Number((mm / UNITS[unit]).toFixed(2));
+  const toDisplay = (mm: number) => {
+    const raw = mm / UNITS[unit];
+    if (unit === "in") {
+      const nearest = Math.round(raw);
+      if (Math.abs(raw - nearest) <= 0.02) return nearest;
+    }
+    return Number(raw.toFixed(2));
+  };
   const totalHeightMm = design ? design.layers.reduce((sum, l) => sum + l.mm, 0) : 0;
 
   const layerVisuals = useMemo(() => {
@@ -690,6 +697,8 @@ export default function StudioPage() {
 
                     <div className="diy-field" style={{ marginBottom: 6 }}>
                       <select
+                        id={`st-foam-${idx}`}
+                        name={`layer_${idx}_foam`}
                         aria-label={`Layer ${idx + 1} foam material`}
                         value={layer.foam}
                         onChange={(e) => {
@@ -713,6 +722,8 @@ export default function StudioPage() {
 
                     <div className="diy-form-grid">
                       <select
+                        id={`st-grade-${idx}`}
+                        name={`layer_${idx}_grade`}
                         aria-label={`Layer ${idx + 1} grade`}
                         style={{ padding: "8px 10px", borderRadius: 8, border: "1px solid var(--line)", background: "var(--surface)", color: "var(--ink)" }}
                         value={layer.option}
@@ -740,6 +751,8 @@ export default function StudioPage() {
                       </select>
 
                       <select
+                        id={`st-mm-${idx}`}
+                        name={`layer_${idx}_mm`}
                         aria-label={`Layer ${idx + 1} thickness`}
                         style={{ padding: "8px 10px", borderRadius: 8, border: "1px solid var(--line)", background: "var(--surface)", color: "var(--ink)" }}
                         value={layer.mm}

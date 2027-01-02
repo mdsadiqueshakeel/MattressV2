@@ -13,7 +13,10 @@ export default function ProductCard({ p }: { p: ProductDetail }) {
   const imgUrl = getPrimaryImageUrl(p);
   const href = `/product?slug=${encodeURIComponent(p.slug || p.id)}`;
   const firmness = getSpecString(p, "firmness") || getSpecString(p, "feel");
-  const thickness = getSpecString(p, "thickness") || getSpecString(p, "height");
+  const thickness =
+    getSpecString(p, "thickness") ||
+    getSpecString(p, "height") ||
+    (getSpecString(p, "height_in") ? `${getSpecString(p, "height_in")} in` : "");
   const sizes = extractProductSizes(p);
   const defaultSize = sizes[0] || "";
   const isWished = wishlist.includes(p.id);

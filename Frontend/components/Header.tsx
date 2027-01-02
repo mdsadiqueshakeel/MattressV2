@@ -204,7 +204,11 @@ export default function Header() {
             <Heart />
             <i>{wishlist.length}</i>
           </Link>
-          <Link aria-label={`Cart (${itemCount} items)`} href="/cart" className="icon-button">
+          <Link
+            aria-label={`Cart (${itemCount} ${itemCount === 1 ? "item" : "items"})`}
+            href="/cart"
+            className="icon-button"
+          >
             <ShoppingBag />
             <i>{itemCount}</i>
           </Link>

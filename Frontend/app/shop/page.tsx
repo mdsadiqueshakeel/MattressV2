@@ -113,6 +113,8 @@ function ShopContent() {
         <label className="search-box">
           <Search size={17} aria-hidden="true" />
           <input
+            id="shop-search-input"
+            name="search"
             value={searchInput}
             onChange={(e) => setSearchInput(e.target.value)}
             placeholder={t("search")}
@@ -141,6 +143,8 @@ function ShopContent() {
           <ArrowDownUp size={15} aria-hidden="true" />
           <span className="sr-only">{t("sort")}</span>
           <select
+            id="shop-sort-select"
+            name="sort"
             aria-label={t("sort")}
             value={urlSort}
             onChange={(e) => updateQuery({ sort: e.target.value, page: null })}

@@ -43,14 +43,67 @@
 :root[data-theme="dark"] .product-buy button:hover,
 :root[data-theme="dark"] .compare-dock,
 :root[data-theme="dark"] .account-art,
-:root[data-theme="dark"] .hero-controls button,
+:root[data-theme="dark"] .hero-controls > div:last-child button,
 :root[data-theme="dark"] .ai-concierge,
 :root[data-theme="dark"] .studio-nav-link span,
+:root[data-theme="dark"] .mobile-drawer-links > a em,
 :root[data-theme="dark"] .language-pop button.selected,
 :root[data-theme="dark"] .drawer-language button.chosen,
-:root[data-theme="dark"] .drawer-login {
+:root[data-theme="dark"] .mobile-drawer > a.drawer-login {
   background: var(--wine-bg);
   color: var(--on-wine);
+}
+
+:root[data-theme="dark"] .hero-progress button {
+  background: rgba(244, 238, 232, 0.28);
+}
+:root[data-theme="dark"] .hero-progress button.current {
+  background: var(--wine-accent);
+}
+
+:root[data-theme="dark"] .compare-chip:not(.selected) {
+  background: rgba(33, 29, 34, 0.92);
+  color: var(--ink);
+  border: 1px solid var(--line);
+}
+
+/* Fix .mobile-drawer > a (specificity 0,1,1) overriding .drawer-login in both themes */
+.mobile-drawer > a.drawer-login,
+.premium-drawer > a.drawer-login {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 9px;
+  padding: 12px 18px;
+  border: 0;
+  border-radius: 10px;
+  background: var(--wine-bg);
+  color: var(--on-wine);
+  font: 700 13.5px var(--body);
+  line-height: 1.2;
+  text-decoration: none;
+  flex-shrink: 0;
+}
+.mobile-drawer > a.drawer-login svg,
+.premium-drawer > a.drawer-login svg {
+  width: 17px;
+  height: 17px;
+  color: var(--on-wine);
+  flex-shrink: 0;
+}
+
+/* Align product card buy row regardless of title wrap lines */
+.product-card {
+  display: flex;
+  flex-direction: column;
+}
+.product-card .product-info {
+  display: flex;
+  flex-direction: column;
+  flex: 1;
+}
+.product-card .product-buy {
+  margin-top: auto;
 }
 
 :root[data-theme="dark"] .button-dark:hover,
@@ -1017,6 +1070,10 @@ textarea:focus-visible {
   font-size: 12px;
   width: 100%;
   height: 100%;
+}
+
+.hero .eyebrow i {
+  white-space: nowrap;
 }
 
 /* Visually hidden utility for accessible labels */
